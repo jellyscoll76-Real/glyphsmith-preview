@@ -64,3 +64,10 @@ This file is the honest ledger; update it only when the evidence exists.
   uninstalling this build.
 - CI signing uses the ephemeral debug key until secrets are configured.
 - Release signing is intentionally unconfigured.
+
+## Update 2026-12-08: Phase 4 landed as source
+
+The M1 application shell is implemented and committed (6c04308), but it is **not built
+and not tested on any device**. The only verified component remains `:core:test`.
+The APK does not exist yet. Do not treat Milestone 1 as complete until the CI build
+and device checks above are executed and the artifacts are verified.
