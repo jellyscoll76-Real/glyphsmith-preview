@@ -18,8 +18,26 @@ product.
 
 ## What works today
 
-Nothing of the editor is functional yet — see `docs/milestones/`. The build
-exists to prove the delivery pipeline (CI → signed artifact → installable APK).
+A **preview application shell** (not an editor yet) is implemented and demonstrated
+by this build:
+
+- Original launcher (Home) with two clearly labeled preview paths and an
+  About/licenses screen.
+- Familiar seven-slot top bar (back, grid, undo, +, redo, style, export) drawn
+  with original icons. Back and **Grid (canvas overlay toggle)** are functional;
+  undo/redo are intentionally disabled; all other slots report themselves as
+  placeholders when tapped.
+- Dark editing workspace with the audited square, vertically centered canvas
+  (checkerboard transparent-background indicator, #505050 letterbox).
+- Empty-editor state (Add Layer / Background action strips) and a preview of
+  the horizontally scrolling 18-tool rail, selectable from the launcher.
+  Every tool in the preview is a placeholder and says so when tapped.
+- Correct measured layout ratios from the reference audit (`docs/M0-03`).
+
+Does **not** work yet: typing, selecting, any styling, saving/loading, export,
+layers, erase. See `docs/milestones/MILESTONE-1-VERIFICATION.md` for the real
+verification status and known gaps. Nothing here has been built or tested on a
+device yet — see that file.
 
 Planned capabilities are tracked in `docs/M0-04-feature-matrix.md`. Milestone 0
 (research) is complete and preserved; Milestone 1 (foundation + CI) is in

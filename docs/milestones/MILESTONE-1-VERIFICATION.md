@@ -15,13 +15,17 @@ This file is the honest ledger; update it only when the evidence exists.
 - [x] `core` pure-JVM module: minimal document header + serialisation round-trip test
       (**verified locally 2026-12-08: `:core:test` → 3 tests, 0 failures** on JDK 21
       targeting 17; CI will re-run on JDK 17)
-- [x] `app` module: minimal Compose preview screen (original mark, no third-party assets),
-      dark theme, no `INTERNET` permission
 - [x] Interim application ID labeled as preview: `dev.glyphsmith.preview`
 - [x] Dedicated stable **test-signing key** generated (PKCS12, alias `glyphsmith-test`,
       valid 2026-12-08 → 2056-11-30). SHA-256 fingerprint:
       `DA:83:AE:A6:98:72:E9:7C:FD:C6:B8:9F:DE:51:90:25:AA:71:39:A2:10:28:C8:C1:78:DE:46:89:ED:1F:09:F2`
       Keystore + passwords live in `.secrets/` (gitignored), **outside version control**.
+- [x] **Phase 4 implemented (source only, unverified):** launcher + About/licenses,
+      seven-slot top bar (back/grid functional; undo/redo disabled; rest placeholders),
+      dark workspace, square centered canvas with checkerboard + letterbox, empty-editor
+      Add Layer/Background strips, horizontally scrolling 18-tool rail — all original
+      hand-drawn icons. Responsive via `BoxWithConstraints`. The rail is placeholder-only
+      and says so on tap; no editing functionality exists yet.
 
 ## What blocks completion (need user action)
 
