@@ -1,0 +1,60 @@
+# MILESTONE 1 — Verification (status: NOT COMPLETE)
+
+Milestone 1 requires a **real, downloadable, installable debug APK built by CI**,
+with evidence recorded here. As of 2026-12-08 that requirement is **not met**.
+This file is the honest ledger; update it only when the evidence exists.
+
+## What is done
+
+- [x] Git repository initialized locally (not yet pushed — authorization pending)
+- [x] Repository hygiene: `.gitignore` excludes toolchain dirs, keystores, `.secrets/`,
+      reference screenshots (`refs/`) and PDFs (`uploads/`)
+- [x] Apache-2.0 `LICENSE`, `NOTICE`, `LICENSES.md`, `CONTRIBUTING.md`, `SECURITY.md`
+- [x] Milestone 0 package preserved under `docs/`
+- [x] Gradle wrapper (8.7) with SHA-256-pinned distribution URL
+- [x] `core` pure-JVM module: minimal document header + serialisation round-trip test
+- [x] `app` module: minimal Compose preview screen (original mark, no third-party assets),
+      dark theme, no `INTERNET` permission
+- [x] Interim application ID labeled as preview: `dev.glyphsmith.preview`
+- [x] Dedicated stable **test-signing key** generated (PKCS12, alias `glyphsmith-test`,
+      valid 2026-12-08 → 2056-11-30). SHA-256 fingerprint:
+      `DA:83:AE:A6:98:72:E9:7C:FD:C6:B8:9F:DE:51:90:25:AA:71:39:A2:10:28:C8:C1:78:DE:46:89:ED:1F:09:F2`
+      Keystore + passwords live in `.secrets/` (gitignored), **outside version control**.
+
+## What blocks completion (need user action)
+
+1. **GitHub authorization.** Creating/pushing to a public repository requires your
+   decision and credentials. The sandbox has no repo, no remote, and no tokens.
+2. **CI verification run.** After pushing, the `CI` workflow must go green and the
+   `glyphsmith-preview-debug-apk` artifact must be downloaded and signature-checked.
+3. **Test-key distribution to CI.** The test keystore is not yet configured as CI
+   secrets (`GLYPHSMITH_TEST_KEYSTORE_B64`, `GLYPHSMITH_TEST_STOREPASS`). Until it is,
+   the CI debug APK is signed with the runner's ephemeral debug key and
+   **cannot update a previous tester install**.
+4. **Install verification** on a physical device (fresh install → reinstall/update).
+
+## Phase-2 checklist (to be filled when CI runs)
+
+- [ ] Workflow URL: `https://github.com/<owner>/<repo>/actions/runs/<id>`
+- [ ] Commit hash: `__________`
+- [ ] Java / Android SDK / Gradle versions (from job logs): JDK `17 (temurin)` / SDK `35?` / Gradle `8.7`
+- [ ] SDK licenses accepted step: PASS / FAIL
+- [ ] Dependency resolution (`debugRuntimeClasspath`): PASS / FAIL
+- [ ] `:core:test`: PASS / FAIL
+- [ ] `:app:assembleDebug`: PASS / FAIL
+- [ ] Artifact URL (verifier must open it): `__________`
+- [ ] APK sha256: `__________`
+- [ ] APK size / ABI: `______` / `universal (no splits configured)`
+- [ ] Certificate fingerprint (`apksigner verify --print-certs`): `__________`
+- [ ] versionName / versionCode: `0.1.0-preview` / `1`
+- [ ] Fresh-install launch check on device: PASS / FAIL / not performed
+- [ ] Update-over-installed-build check: PASS / FAIL / not performed (only possible with stable test key)
+
+## Known limitations (as of this commit)
+
+- No editor functionality exists yet; the app is a preview placeholder and must not
+  be presented as a working editor.
+- The interim application ID is **not final**. Changing it later requires
+  uninstalling this build.
+- CI signing uses the ephemeral debug key until secrets are configured.
+- Release signing is intentionally unconfigured.

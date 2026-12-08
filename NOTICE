@@ -1,0 +1,11 @@
+Glyphsmith
+Copyright 2026 The Glyphsmith contributors
+
+This product includes software developed by the Glyphsmith contributors
+(Apache-2.0, see LICENSE) and third-party components listed in LICENSES.md.
+
+No third-party trademarks are claimed by this project. "Glyphsmith" is a
+temporary internal codename.
+
+Bundled fonts (when present) are licensed under the SIL Open Font License 1.1;
+see licenses/fonts/ for per-font copyright notices and license texts.
