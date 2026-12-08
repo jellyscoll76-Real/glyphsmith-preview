@@ -13,6 +13,8 @@ This file is the honest ledger; update it only when the evidence exists.
 - [x] Milestone 0 package preserved under `docs/`
 - [x] Gradle wrapper (8.7) with SHA-256-pinned distribution URL
 - [x] `core` pure-JVM module: minimal document header + serialisation round-trip test
+      (**verified locally 2026-12-08: `:core:test` → 3 tests, 0 failures** on JDK 21
+      targeting 17; CI will re-run on JDK 17)
 - [x] `app` module: minimal Compose preview screen (original mark, no third-party assets),
       dark theme, no `INTERNET` permission
 - [x] Interim application ID labeled as preview: `dev.glyphsmith.preview`
