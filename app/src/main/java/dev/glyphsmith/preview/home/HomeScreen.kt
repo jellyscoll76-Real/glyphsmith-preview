@@ -1,6 +1,7 @@
 package dev.glyphsmith.preview.home
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -119,7 +120,7 @@ private fun ColumnButton(
             .height(48.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(fill)
-            .let { mod -> if (border != null) mod.then(androidx.compose.foundation.border(1.dp, border, RoundedCornerShape(12.dp))) else mod }
+            .let { mod -> if (border != null) mod.border(1.dp, border, RoundedCornerShape(12.dp)) else mod }
             .clickable { onClick() }
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,

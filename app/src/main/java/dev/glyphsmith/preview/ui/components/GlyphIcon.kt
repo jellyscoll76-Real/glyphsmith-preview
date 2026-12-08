@@ -177,7 +177,7 @@ fun GlyphIcon(
             Glyph.BEND -> {
                 path({
                     moveTo(4f, 16.5f)
-                    quadraticTo(12f, 3.5f, 20f, 16.5f)
+                    quadraticBezierTo(12f, 3.5f, 20f, 16.5f)
                 })
             }
 

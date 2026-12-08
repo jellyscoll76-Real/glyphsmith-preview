@@ -80,6 +80,25 @@ The user pushed `c1a4364` and CI run 48101069405 (commit c1a4364) failed with:
 Fix (this commit): add `android.useAndroidX=true`; scope `--no-configuration-cache`
 to the dependency-report CI step only. No other Gradle settings changed.
 
+## Update 2026-12-08: second CI run failed at Assemble debug APK; cause found & fixed locally
+
+CI run 48119300646 (commit 6fe0b53) — dependency resolution now PASSES;
+`:app:compileDebugKotlin` failed with exactly 4 errors, reproduced locally with a
+hand-built classpath type check (no Android build in the sandbox):
+
+1. `EditorScreen.kt` — missing `import androidx.compose.foundation.layout.padding`.
+2. `AboutScreen.kt` — missing `import androidx.compose.foundation.layout.height`.
+3. `HomeScreen.kt` — `androidx.compose.foundation.border(...)` used as a static call;
+   replaced with the `Modifier.border` extension (import added).
+4. `GlyphIcon.kt` — `Path.quadraticTo` does not exist; renamed to
+   `Path.quadraticBezierTo`.
+
+Also verified locally with the SDK's aapt2 (no Gradle build):
+`res/` compiles cleanly, and manifest+link succeeds (package injected manually for the
+link check only — AGP normally supplies it). Compose frontend/IR check passes.
+
+Assembled APK is still produced only by CI; artifact verification pending push.
+
 ## Update 2026-12-08: Phase 4 landed as source
 
 The M1 application shell is implemented and committed (6c04308), but it is **not built
