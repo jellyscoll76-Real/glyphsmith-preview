@@ -65,6 +65,21 @@ This file is the honest ledger; update it only when the evidence exists.
 - CI signing uses the ephemeral debug key until secrets are configured.
 - Release signing is intentionally unconfigured.
 
+## Update 2026-12-08: first CI run failed; root cause fixed
+
+The user pushed `c1a4364` and CI run 48101069405 (commit c1a4364) failed with:
+
+- `android.useAndroidX=true` missing in root `gradle.properties` — AndroidX
+  dependencies present but flag not set (GitHub Actions reported exactly this).
+- A separate, known Gradle behavior: the `:app:dependencies` report task cannot be
+  serialized by the configuration cache (`DefaultProvider` serialization error).
+  This is independent of the AndroidX failure; the build itself supports the
+  configuration cache, so only the reporting step now passes
+  `--no-configuration-cache`. Global configuration cache remains enabled.
+
+Fix (this commit): add `android.useAndroidX=true`; scope `--no-configuration-cache`
+to the dependency-report CI step only. No other Gradle settings changed.
+
 ## Update 2026-12-08: Phase 4 landed as source
 
 The M1 application shell is implemented and committed (6c04308), but it is **not built

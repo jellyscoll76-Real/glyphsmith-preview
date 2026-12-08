@@ -50,7 +50,10 @@ jobs:
           echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           ls "$ANDROID_SDK_ROOT/platforms"
       - name: Resolve dependencies (debug runtime classpath)
-        run: ./gradlew --no-daemon --stacktrace :app:dependencies --configuration debugRuntimeClasspath > /dev/null
+        # The 'dependencies' report task is NOT configuration-cache compatible
+        # (it fails serialization of DefaultProvider). Scope the opt-out to this
+        # reporting step only; the build itself keeps configuration cache enabled.
+        run: ./gradlew --no-daemon --no-configuration-cache :app:dependencies --configuration debugRuntimeClasspath > /dev/null
       - name: Assemble debug APK
         run: ./gradlew --no-daemon --stacktrace :app:assembleDebug
       - name: APK evidence (size, checksum, certificate fingerprint)
