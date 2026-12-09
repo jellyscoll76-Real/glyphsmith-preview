@@ -50,3 +50,11 @@ Do not describe this milestone as built or device-verified until the correspondi
 ## Clean-room statement
 
 The implementation is independently written. The app's observable design and workflows are the product specification; third-party source code, Smali, proprietary assets, and private implementation details are not copied into Glyphsmith.
+
+## CI run 13 — 2026-12-09
+
+- Result: dependency-resolution failure before compilation or test execution.
+- Cause: Maven Central returned HTTP 429 for Kotlin and transitive dependency POMs.
+- `:core:test` did not execute; `:app:assembleDebug` was skipped by the workflow dependency.
+- This is an infrastructure/repository throttling failure, not evidence of a source compile or unit-test failure.
+- Added Google's Maven Central mirror ahead of Maven Central in plugin and dependency repository lists. Re-run CI to validate the mitigation and expose any real compiler/test failures.
