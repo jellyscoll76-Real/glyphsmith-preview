@@ -52,14 +52,14 @@ fun EditorArtwork(
         modifier = modifier.fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures { point ->
-                    currentOnSelect(hitTest(currentDocument, point.x, point.y, size.width, size.height))
+                    currentOnSelect(hitTest(currentDocument, point.x, point.y, size.width.toFloat(), size.height.toFloat()))
                 }
             }
             .pointerInput(Unit) {
                 var draggingId: String? = null
                 detectDragGestures(
                     onDragStart = { point ->
-                        draggingId = hitTest(currentDocument, point.x, point.y, size.width, size.height) ?: currentSelectedId
+                        draggingId = hitTest(currentDocument, point.x, point.y, size.width.toFloat(), size.height.toFloat()) ?: currentSelectedId
                         if (draggingId != null) {
                             currentOnSelect(draggingId)
                             currentOnMoveStart()
