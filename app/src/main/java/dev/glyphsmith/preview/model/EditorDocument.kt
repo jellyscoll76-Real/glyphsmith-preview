@@ -82,6 +82,8 @@ data class TextLayer(
     val letterSpacing: Float = 0f,
     val lineSpacing: Float = 0f,
     val rotation: Float = 0f,
+    val verticalRotation: Float = 0f,
+    val horizontalRotation: Float = 0f,
     val depthEnabled: Boolean = false,
     val depth: Float = 20f,
     val darken: Float = 40f,
@@ -107,7 +109,9 @@ data class TextLayer(
         put("backgroundColor", backgroundColor); put("backgroundOpacity", backgroundOpacity.toDouble())
         put("backgroundPadding", backgroundPadding.toDouble()); put("backgroundRadius", backgroundRadius.toDouble())
         put("letterSpacing", letterSpacing.toDouble()); put("lineSpacing", lineSpacing.toDouble())
-        put("rotation", rotation.toDouble()); put("depthEnabled", depthEnabled); put("depth", depth.toDouble())
+        put("rotation", rotation.toDouble()); put("verticalRotation", verticalRotation.toDouble())
+        put("horizontalRotation", horizontalRotation.toDouble())
+        put("depthEnabled", depthEnabled); put("depth", depth.toDouble())
         put("darken", darken.toDouble()); put("perspective", perspective); put("bend", bend.toDouble())
         put("shadowColor", shadowColor); put("shadowOpacity", shadowOpacity.toDouble())
         put("shadowBlur", shadowBlur.toDouble()); put("shadowX", shadowX.toDouble()); put("shadowY", shadowY.toDouble())
@@ -138,6 +142,8 @@ data class TextLayer(
             letterSpacing = j.optDouble("letterSpacing", 0.0).toFloat().coerceIn(-20f, 80f),
             lineSpacing = j.optDouble("lineSpacing", 0.0).toFloat().coerceIn(-60f, 120f),
             rotation = j.optDouble("rotation", 0.0).toFloat().coerceIn(-180f, 180f),
+            verticalRotation = j.optDouble("verticalRotation", 0.0).toFloat().coerceIn(-80f, 80f),
+            horizontalRotation = j.optDouble("horizontalRotation", 0.0).toFloat().coerceIn(-80f, 80f),
             depthEnabled = j.optBoolean("depthEnabled", false),
             depth = j.optDouble("depth", 20.0).toFloat().coerceIn(0f, 100f),
             darken = j.optDouble("darken", 40.0).toFloat().coerceIn(0f, 100f),

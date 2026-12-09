@@ -220,6 +220,21 @@ private fun drawTrackedText(
         "right" -> Paint.Align.RIGHT
         else -> Paint.Align.CENTER
     }
+    if (layer.bend != 0f) {
+        val totalWidth = measuredWidth(paint, text, layer.letterSpacing)
+        val bendAmount = layer.bend.coerceIn(-100f, 100f) / 100f * layer.fontSize * 0.55f
+        val path = Path().apply {
+            moveTo(anchor - totalWidth / 2f, baseline)
+            cubicTo(
+                anchor - totalWidth / 4f, baseline - bendAmount,
+                anchor + totalWidth / 4f, baseline - bendAmount,
+                anchor + totalWidth / 2f, baseline,
+            )
+        }
+        paint.textAlign = Paint.Align.LEFT
+        canvas.drawTextOnPath(text, path, 0f, 0f, paint)
+        return
+    }
     if (layer.letterSpacing == 0f || text.length < 2) {
         paint.textAlign = alignment
         canvas.drawText(text, anchor, baseline, paint)
@@ -285,6 +300,14 @@ private fun drawLayer(canvas: NativeCanvas, layer: TextLayer, width: Int, height
     canvas.translate(centreX, centreY)
     val skew = layer.perspective.coerceIn(0, 4) * 0.025f
     if (skew != 0f) canvas.skew(skew, -skew * 0.35f)
+    canvas.translate(-centreX, -centreY)
+    val horizontalRadians = Math.toRadians(layer.horizontalRotation.toDouble()).toFloat()
+    val verticalRadians = Math.toRadians(layer.verticalRotation.toDouble()).toFloat()
+    val horizontalScale = cos(horizontalRadians).coerceIn(0.25f, 1f)
+    val verticalScale = cos(verticalRadians).coerceIn(0.25f, 1f)
+    canvas.translate(centreX, centreY)
+    canvas.scale(horizontalScale, verticalScale)
+    canvas.skew(sin(horizontalRadians) * 0.35f, -sin(verticalRadians) * 0.22f)
     canvas.translate(-centreX, -centreY)
     canvas.rotate(layer.rotation, centreX, centreY)
 

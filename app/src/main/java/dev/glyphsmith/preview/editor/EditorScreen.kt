@@ -525,7 +525,11 @@ private fun ToolPanel(
                     ActionPill("↓") { onChange { it.copy(y = (it.y + 0.01f).coerceAtMost(1f)) } }
                 }
             }
-            "3D Rotate" -> SliderControl("Rotate", layer.rotation, -180f..180f, "°") { value -> onChange { it.copy(rotation = value) } }
+            "3D Rotate" -> {
+                SliderControl("Vertical", layer.verticalRotation, -80f..80f, "°") { value -> onChange { it.copy(verticalRotation = value) } }
+                SliderControl("Horizontal", layer.horizontalRotation, -80f..80f, "°") { value -> onChange { it.copy(horizontalRotation = value) } }
+                SliderControl("2D Rotation", layer.rotation, -180f..180f, "°") { value -> onChange { it.copy(rotation = value) } }
+            }
             "3D" -> {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Enable depth", color = ink, fontSize = 12.sp)
@@ -539,7 +543,13 @@ private fun ToolPanel(
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     (0..4).forEach { preset ->
                         ActionPill(listOf("Reset", "Top", "Bottom", "Left", "Right")[preset], layer.perspective == preset) {
-                            onChange { it.copy(perspective = preset, rotation = when (preset) { 1 -> -8f; 2 -> 8f; 3 -> -12f; 4 -> 12f; else -> 0f }) }
+                            onChange {
+                                it.copy(
+                                    perspective = preset,
+                                    horizontalRotation = when (preset) { 3 -> -28f; 4 -> 28f; else -> 0f },
+                                    verticalRotation = when (preset) { 1 -> -22f; 2 -> 22f; else -> 0f },
+                                )
+                            }
                         }
                     }
                 }

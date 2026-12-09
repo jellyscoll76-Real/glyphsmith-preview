@@ -67,7 +67,8 @@ fun HomeScreen(
     val pageColor = if (darkMode) background else Color(0xFFF1F1F1)
     val textColor = if (darkMode) Color(0xFFF0F0F0) else Color(0xFF202020)
     val secondaryColor = if (darkMode) secondary else Color(0xFF555555)
-    val cardColor = if (darkMode) surface else Color.White
+    // Project thumbnails stay dark in both modes, matching the artwork-preview tiles.
+    val cardColor = surface
     Column(
         modifier = modifier.fillMaxSize().background(pageColor).verticalScroll(rememberScrollState())
             .padding(start = 16.dp, end = 16.dp, top = 22.dp, bottom = 30.dp),
@@ -80,7 +81,7 @@ fun HomeScreen(
             Switch(checked = darkMode, onCheckedChange = onDarkModeChange)
             Spacer(Modifier.weight(1f))
             IconButton(onClick = onSettings) {
-                Text("⚙", color = Color(0xFFE8E8E8), fontSize = 25.sp)
+                Text("⚙", color = textColor, fontSize = 25.sp)
             }
         }
 
@@ -132,8 +133,8 @@ fun HomeScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("▧", color = Color(0xFFE0E0E0), fontSize = 26.sp)
-                        Text("Gallery", color = Color(0xFFE0E0E0), fontSize = 12.sp)
+                        Text("▧", color = textColor, fontSize = 26.sp)
+                        Text("Gallery", color = textColor, fontSize = 12.sp)
                     }
                 }
             }
@@ -162,7 +163,7 @@ fun HomeScreen(
                             .border(1.dp, Color(0xFF444444), RoundedCornerShape(7.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("No projects yet", color = secondaryColor, fontSize = 11.sp, textAlign = TextAlign.Center)
+                        Text("No projects yet", color = Color(0xFFBDBDBD), fontSize = 11.sp, textAlign = TextAlign.Center)
                     }
                 }
                 Box(
@@ -185,7 +186,7 @@ fun HomeScreen(
                 listOf("Standard", "My Styles").forEach { label ->
                     Box(
                         Modifier.padding(end = 8.dp).clip(RoundedCornerShape(16.dp))
-                            .background(if (styles == label) Color(0xFF254A63) else surface)
+                            .background(if (styles == label) Color(0xFF254A63) else if (darkMode) surface else Color(0xFFE0E0E0))
                             .clickable { styles = label }.padding(horizontal = 14.dp, vertical = 7.dp),
                     ) { Text(label, color = if (styles == label) accent else secondaryColor, fontSize = 12.sp) }
                 }
