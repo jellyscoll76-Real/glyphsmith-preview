@@ -90,7 +90,7 @@ tools/fonts/fetch_fonts.py, subset_fonts.py     (reproducible pipeline)
 
 - Import via SAF `OpenDocument` (`font/*`, `application/x-font-ttf`, `otf`), **any source** — licensing of user fonts is the user's responsibility; we do not redistribute them.
 - Validation before accepting: magic bytes (`00 01 00 00` / `OTTO` / `true`), table directory parse via a small embedded parser, name table sanity, family-name collision check (warn, allow), size cap 32 MB, glyph coverage report (show "supports Latin + Cyrillic" etc. — nice-to-have, optional for M2).
-- Stored in app-private storage with sha256 filename; **deduplicated**; never bundled back into anything. Imported fonts are available only to this app's documents (they are copied into `.glyphsmith` project archives — this **is** redistribution only if the user exports the project files; document that exported archives may embed fonts and who may receive them, in the privacy/export notice).
+- Stored in app-private storage with sha256 filename; **deduplicated**; never bundled back into anything. Imported fonts are available only to this app's documents (they are copied into `.banatext` project archives — this **is** redistribution only if the user exports the project files; document that exported archives may embed fonts and who may receive them, in the privacy/export notice).
 - Export of images: fonts rasterise — no licence issue.
 
 ## 7. Future font packs (explicitly out of v1, designed for)

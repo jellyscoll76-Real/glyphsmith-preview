@@ -244,11 +244,11 @@ private object TypefaceCache {
 }
 
 private object TextureBitmapCache {
-    private val cache = LruCache<String, Bitmap>(16 * 1024 * 1024)
+    private val cache = object : LruCache<String, Bitmap>(16 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
+    }
     fun get(path: String): Bitmap? = synchronized(cache) {
-        cache.get(path) ?: runCatching { BitmapFactory.decodeFile(path) }.getOrNull()?.also {
-            cache.put(path, it, (it.byteCount / 1024).coerceAtLeast(1))
-        }
+        cache.get(path) ?: runCatching { BitmapFactory.decodeFile(path) }.getOrNull()?.also { cache.put(path, it) }
     }
 }
 

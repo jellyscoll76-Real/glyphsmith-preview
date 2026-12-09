@@ -49,7 +49,7 @@ Do not describe this milestone as built or device-verified until the correspondi
 
 ## Clean-room statement
 
-The implementation is independently written. The app's observable design and workflows are the product specification; third-party source code, Smali, proprietary assets, and private implementation details are not copied into Glyphsmith.
+The implementation is independently written. The app's observable design and workflows are the product specification; third-party source code, Smali, proprietary assets, and private implementation details are not copied into BanaText.
 
 ## CI run 13 — 2026-12-09
 

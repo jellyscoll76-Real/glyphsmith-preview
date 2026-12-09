@@ -407,7 +407,7 @@ private fun EraseTopBar(
         TopBarSlot(Glyph.BACK, "Cancel", onCancel)
         TopBarSlot(Glyph.UNDO, "Undo", onUndo, if (undoEnabled) ink else secondary, undoEnabled)
         TopBarSlot(Glyph.REDO, "Redo", onRedo, if (redoEnabled) ink else secondary, redoEnabled)
-        TopBarSlot(Glyph.EXPORT, "Apply", onApply, accent)
+        TopBarSlot(Glyph.CHECK, "Apply", onApply, accent)
     }
 }
 
@@ -484,18 +484,6 @@ private fun EmptyStatePanel(
                     ActionButton(action, false) { onBackgroundAction(action) }
                 }
             }
-            Text("Canvas colours", color = secondary, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.padding(end = 6.dp).size(29.dp).clip(CircleShape).background(Color(0xFF666666)).clickable { onSolidBackground(android.graphics.Color.TRANSPARENT) }, contentAlignment = Alignment.Center) {
-                    Text("⊘", color = ink, fontSize = 15.sp)
-                }
-                listOf(0xFFFFFFFF.toInt(), 0xFF111111.toInt(), 0xFFE53935.toInt(), 0xFFE91E63.toInt(), 0xFF9C27B0.toInt(), 0xFF673AB7.toInt(), 0xFF2196F3.toInt(), 0xFF00BCD4.toInt(), 0xFF4CAF50.toInt()).forEach { argb ->
-                    Box(Modifier.padding(end = 6.dp).size(29.dp).clip(CircleShape).background(Color(argb)).border(1.dp, Color(0xFF777777), CircleShape).clickable { onSolidBackground(argb) })
-                }
-            }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
-                gradients.forEach { (a, b) -> GradientTile(a, b) { onGradientBackground(a, b) } }
-            }
         }
     }
 }
@@ -519,7 +507,7 @@ private fun ToolPanel(
     onErase: () -> Unit,
     onReset: () -> Unit,
 ) {
-    Column(Modifier.fillMaxWidth().background(panelSurface).heightIn(min = 88.dp, max = 155.dp).verticalScroll(rememberScrollState()).padding(horizontal = 9.dp, vertical = 5.dp)) {
+    Column(Modifier.fillMaxWidth().background(panelSurface).heightIn(min = 70.dp, max = 90.dp).verticalScroll(rememberScrollState()).padding(horizontal = 9.dp, vertical = 5.dp)) {
         when (tool) {
             "Style" -> StylePanel(layer, onChange)
             "Font" -> FontPanel(layer, fontTab, fontQuery, onFontTab, onFontQuery, onChange, onEditText, onImportFont)

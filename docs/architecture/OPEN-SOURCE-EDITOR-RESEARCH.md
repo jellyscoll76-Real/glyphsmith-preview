@@ -4,7 +4,7 @@ Reviewed: 2026-12-09
 
 ## Decision
 
-No publicly available project found in this review is a drop-in Add Text 12.8.2 replacement. A generic photo editor will not reproduce Add Text's home screen, text-specific settings layout, effect cards, or navigation by itself. Glyphsmith therefore keeps its own product UI and document model, while using mature public projects as technical references and selectively adopting independently useful, properly licensed components only after dependency and license review.
+No publicly available project found in this review is a drop-in Add Text 12.8.2 replacement. A generic photo editor will not reproduce Add Text's home screen, text-specific settings layout, effect cards, or navigation by itself. BanaText therefore keeps its own product UI and document model, while using mature public projects as technical references and selectively adopting independently useful, properly licensed components only after dependency and license review.
 
 ## Candidate 1 — ImageToolbox
 
@@ -26,7 +26,7 @@ Relevant source:
 - https://github.com/T8RIN/ImageToolbox/blob/master/ARCHITECTURE.md
 - https://github.com/T8RIN/ImageToolbox/blob/master/LICENSE
 
-Why not import the entire module directly: its build file uses ImageToolbox convention plugins (image.toolbox.library, image.toolbox.feature, image.toolbox.hilt, image.toolbox.compose), and the domain model imports ImageToolbox-specific core image, gradient, outline and font settings models. It is not a stand-alone Gradle module that can be added to Glyphsmith with one dependency. Recreating the useful separation (layer domain model, render pipeline, presentation controls) in Glyphsmith is safer and keeps our dependency graph small. Any future code copied or adapted from Apache-2.0 source must retain its notices/license, mark modified files, and include applicable NOTICE attribution.
+Why not import the entire module directly: its build file uses ImageToolbox convention plugins (image.toolbox.library, image.toolbox.feature, image.toolbox.hilt, image.toolbox.compose), and the domain model imports ImageToolbox-specific core image, gradient, outline and font settings models. It is not a stand-alone Gradle module that can be added to BanaText with one dependency. Recreating the useful separation (layer domain model, render pipeline, presentation controls) in BanaText is safer and keeps our dependency graph small. Any future code copied or adapted from Apache-2.0 source must retain its notices/license, mark modified files, and include applicable NOTICE attribution.
 
 ## Candidate 2 — PhotoEditor Android library
 
@@ -40,7 +40,7 @@ Relevant links:
 - https://burhanrashid52.github.io/PhotoEditor/
 - https://burhanrashid52.github.io/PhotoEditor/getting-started/
 
-Why not adopt it as the whole editor: it provides an editing View/engine, not the Add Text home screen, project/media rails, style cards or tool-panel interaction. Its integration would require a View interop surface inside Compose and a compatibility pass for the effect behavior Glyphsmith needs. It remains a possible future adapter for brush/sticker capabilities, not the current UI foundation. The README/API surfaced in this review documents custom typefaces, text style, shadows and simple shapes; it does not establish full Add Text-equivalent typography or 3D feature parity.
+Why not adopt it as the whole editor: it provides an editing View/engine, not the Add Text home screen, project/media rails, style cards or tool-panel interaction. Its integration would require a View interop surface inside Compose and a compatibility pass for the effect behavior BanaText needs. It remains a possible future adapter for brush/sticker capabilities, not the current UI foundation. The README/API surfaced in this review documents custom typefaces, text style, shadows and simple shapes; it does not establish full Add Text-equivalent typography or 3D feature parity.
 
 ## Candidate 3 — PixelPerfect PhotoEditor
 
@@ -48,7 +48,7 @@ Repository: https://github.com/ProHussain/PixelPerfect-PhotoEditor
 
 The README advertises filters, text, stickers, gradients, crop and overlays, but the inspected repository is Java-centric, its Kotlin migration is marked as in progress, and its visible release history is old. It is not a better foundation than the first two options.
 
-## Glyphsmith implementation direction
+## BanaText implementation direction
 
 - Keep the Add Text-inspired product layout independently authored in Compose. Product fidelity is driven by the supplied screenshots and observable workflows, not by adopting another application's home screen.
 - Use a reusable layer graph and a dedicated renderer with explicit render passes (background, images, shape, text, selection handles, export).

@@ -1,7 +1,7 @@
-# Glyphsmith Project Memory
+# BanaText Project Memory
 
 ## Product direction
-- Glyphsmith is an independent, open-source Android text-on-image editor.
+- BanaText is an independent, open-source Android text-on-image editor.
 - The intended experience is a high-fidelity clean-room recreation of the observable Add Text-style UI/workflows, not a generic simplified text editor.
 - Use independent Kotlin/Jetpack Compose code, original assets/icons, and properly licensed dependencies/assets only. Never transplant third-party Java/Kotlin, Smali, proprietary fonts, images, icons, or libraries.
 - Prioritize UI familiarity, smooth canvas editing, offline operation, low memory use, straightforward workflows, and reliable APK builds.
@@ -12,8 +12,8 @@
 - The user wants practical progress and working APK artifacts at milestones; distinguish implemented source, successful build, and device verification.
 
 ## Current repository
-- GitHub repository: `jellyscoll76-Real/glyphsmith-preview`, branch `main`.
-- Current application ID: `dev.glyphsmith.preview` (temporary).
+- GitHub repository: `jellyscoll76-Real/banatext-preview`, branch `main`.
+- Current application ID: `dev.banatext.app` (temporary).
 - Stack: Android/Kotlin, Jetpack Compose, pure Kotlin `core` module, offline document renderer and storage.
 - No network permission, analytics, ads, subscriptions, or billing in the current design.
 - CI workflow builds `:core:test` and `:app:assembleDebug`, then uploads a universal debug APK and reports SHA-256/certificate fingerprint.

@@ -3,7 +3,7 @@
 Three independent axes, deliberately kept separate so nothing gets inflated:
 
 - **Evidence** — how we know the reference has it: `[M]` measured / `[V]` visible in screenshots / `[D]` documented (Play listing, addtextapp.com) / `[U]` unknown.
-- **Our scope** — what Glyphsmith will implement: `M1…M7` = milestone, `—` = out of scope by decision, `?` = undecided.
+- **Our scope** — what BanaText will implement: `M1…M7` = milestone, `—` = out of scope by decision, `?` = undecided.
 - **Confidence** — how confident we are that the *behaviour* is understood well enough to implement faithfully. `High` = observed. `Med` = documented but not observed. `Low` = inferred.
 
 **Rule applied throughout:** a feature advertised by the competitor but not observable is marked `Med`/`Low`, never `High`. Nothing is listed as implemented — this is Milestone 0, no code exists.
@@ -195,4 +195,4 @@ Three independent axes, deliberately kept separate so nothing gets inflated:
 | Brief-requested features the reference **does not evidence** | 5 (multiple outlines, multiple shadows, multi-stop gradient, gradient-on-stroke, mesh warp) — all scoped as **our own extensions** |
 | Features deliberately out of scope | ads, IAP, subscriptions, analytics, multi-select |
 
-The five "does not evidence" rows matter: the brief lists them as requirements *and* asks me not to invent reference behaviour. They are therefore implemented as **Glyphsmith features**, documented as extensions, never described as Add Text parity work.
+The five "does not evidence" rows matter: the brief lists them as requirements *and* asks me not to invent reference behaviour. They are therefore implemented as **BanaText features**, documented as extensions, never described as Add Text parity work.

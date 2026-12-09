@@ -1,6 +1,6 @@
 # Milestone 0 — Research & Architecture Package
 
-**Project codename:** Glyphsmith *(temporary internal codename — see §3)*
+**Project codename:** BanaText *(temporary internal codename — see §3)*
 **Status of Milestone 0:** complete for what the supplied reference establishes; open items listed in `M0-11-open-questions.md`
 **Date:** 2026-12-08
 **Primary reference:** 23 in-app screenshots supplied by the project owner (`refs/screens/p01.png` … `p23.png`, extracted from `uploads/画像メモ.pdf`)
@@ -60,7 +60,7 @@ Anything not carrying a tag is analysis or a proposal of mine, not a claim about
 2. **"Erase" is pixel removal from the selected text object**, not background masking. It runs in a dedicated full-screen modal state with its own top bar. Confirmed and preserved deliberately.
 3. **The tools are one long per-text-object property chain** (Font → Format → Color → Stroke → Highlight → Background → Spacing → Position → 3D Rotate → 3D → Perspective → Bend → Shadow → Gradient → Texture → Opacity → Erase), all mutating the same selected object. This is an object-property editor with a wide property surface, not a stack of separate features.
 
-**Naming:** "Glyphsmith" is a **temporary codename only**. No public brand, permanent package ID, logo or identity is finalised, and no name-availability check has been performed — so it must not be shipped or registered as-is.
+**Naming:** "BanaText" is a **temporary codename only**. No public brand, permanent package ID, logo or identity is finalised, and no name-availability check has been performed — so it must not be shipped or registered as-is.
 
 **Fonts:** a curated 50–100 font starter library, every font recorded with source/version/licence/attribution, replacing the reference app's advertised 1,800+ count with an honest, licensable set plus user import and a future pack mechanism.
 

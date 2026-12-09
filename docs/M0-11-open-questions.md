@@ -9,7 +9,7 @@ Grouped by what they block. **Nothing here is guessed.** Each lists the observat
 | A1 | CI authorization: may we create/push a public repo (and who owns it)? Temporary codename repo name? | User decision + credentials |
 | A2 | Release keystore custody + backup procedure (who holds the upload key? where is the backup?) | User decision before M1 |
 | A3 | minSdk 24 confirmed acceptable? (covers ~95 % of devices; Android 7.0, 2016) | User + Play target-API policy check at release time |
-| A4 | Public brand & permanent package ID: when do we run the naming conflict check (trademark/Play Store namespace) so we can replace `dev.glyphsmith.app`? | User decision; needed **before any artifact is published publicly**, not before code starts |
+| A4 | Public brand & permanent package ID: when do we run the naming conflict check (trademark/Play Store namespace) so we can replace `dev.banatext.app`? | User decision; needed **before any artifact is published publicly**, not before code starts |
 | A5 | Open-source license for our code: MIT or Apache-2.0 (recommended Apache-2.0)? | User decision at repo creation |
 
 ## B. Blocks pixel-fidelity work in M2
@@ -44,14 +44,14 @@ Grouped by what they block. **Nothing here is guessed.** Each lists the observat
 | D2 | Pan Mode / Pin Mode / Fit: icons or gestures? What exactly does "pin" pin (background image)? | Play copy only; need capture or test build |
 | D3 | Export flow: actual screens — format picker? resolution? background (transparent-kept?) Or share sheet directly? `[D]` says JPEG/PNG/WebP(+PDF). Target resolution handling? | Capture of the export path |
 | D4 | Shapes library contents & file format; stickers categories (8 per listing); "text on sticker" feature | Capture of each library; likely licensing-sensitive |
-| D5 | Project storage location on disk (the Play reply mentioned a folder); `.glyphsmith` analogue for import/export | Capture of Data→Export; decide our own export anyway |
+| D5 | Project storage location on disk (the Play reply mentioned a folder); `.banatext` analogue for import/export | Capture of Data→Export; decide our own export anyway |
 | D6 | Which image effects under `Effects` (Home Background row)? (blur/grayscale/vignette/…?) | Capture |
 
 ## E. Strategic / not immediately blocking
 
 | # | Question | Note |
 |---|---|---|
-| E1 | Should Glyphsmith ship PDF export at all (matches competitor's Dec-2025 release), given Android's `PdfDocument` quality limits? Alternatives (pdfbox-android, Apache-2.0) evaluated at M5 | Decide M5; risk list in M0-05 §4 |
+| E1 | Should BanaText ship PDF export at all (matches competitor's Dec-2025 release), given Android's `PdfDocument` quality limits? Alternatives (pdfbox-android, Apache-2.0) evaluated at M5 | Decide M5; risk list in M0-05 §4 |
 | E2 | Do we replicate the competitor's *monetisation*-shaped surfaces (Shop/Subscriptions, Report, Rate us) — or omit them? (Recommendation: omit Shop/IAP entirely; keep a lightweight "About" with privacy + OSS licences) | User decision |
 | E3 | Multilingual UI: which languages at release? English-only acceptable at M1? (Compose strings from day one; locales fill in later) | User decision at M7 |
 | E4 | Minimum device for "low-end target": which exact 2 GB device will we own for verification? | User/procurement |

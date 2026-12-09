@@ -1,2 +1,2 @@
 # Keep our own classes; drop debug metadata in release only.
--keep class dev.glyphsmith.** { *; }
+-keep class dev.banatext.app.** { *; }

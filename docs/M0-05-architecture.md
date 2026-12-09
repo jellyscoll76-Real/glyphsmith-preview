@@ -1,7 +1,7 @@
 # M0-05 — Independent Android Architecture Proposal
 
 **Status:** proposed design, not yet implemented. Nothing here has been built or benchmarked — performance claims live in `M0-08` and are targets unless measured.
-**Naming:** all identifiers use the temporary internal codename **Glyphsmith**; no brand, package ID or icon is final. Proposed development identifier: **`dev.glyphsmith.app`** (explicitly temporary, must be re-decided after name-availability check before any release or external CI artifact is published).
+**Naming:** all identifiers use the temporary internal codename **BanaText**; no brand, package ID or icon is final. Proposed development identifier: **`dev.banatext.app`** (explicitly temporary, must be re-decided after name-availability check before any release or external CI artifact is published).
 
 ---
 
@@ -19,12 +19,12 @@
 ## 2. Module layout (Gradle multi-module)
 
 ```
-glyphsmith/
+banatext/
 ├── build.gradle.kts               (root)
 ├── settings.gradle.kts
 ├── gradle.properties              (org.gradle.jvmargs=-Xmx3g -Dfile.encoding=UTF-8)
 ├── core/                          # PURE Kotlin/JVM — no Android deps
-│   └── src/main/kotlin/dev/glyphsmith/core/
+│   └── src/main/kotlin/dev/banatext/core/
 │       ├── document/              # Document, Layer, ObjectModel, ids
 │       ├── text/                  # TextRun model, style cascade, metrics contracts
 │       ├── transform/             # affine + perspective matrices, bend/curve maths
@@ -36,7 +36,7 @@ glyphsmith/
 ├── renderer/                      # Android module — rasterisation
 │   └── .../render/                # draws Document → Canvas/Surface
 ├── app/                           # The Android application
-│   ├── src/main/java/dev/glyphsmith/app/
+│   ├── src/main/java/dev/banatext/app/
 │   │   ├── ui/                    # Compose chrome: top bar, rail, panels
 │   │   ├── canvas/                # EditorCanvas (SurfaceView/TextureView or Compose)
 │   │   ├── tools/                 # one Tool per rail item, emits EditCommands
@@ -196,14 +196,14 @@ Effects apply in a **fixed, documented order**: box → highlight → shadow(s) 
 
 ---
 
-## 7. Project file format (`.glyphsmith`)
+## 7. Project file format (`.banatext`)
 
 Requirements: human-inspectable, merge/diff friendly where possible, safe against interrupted writes, migrations.
 
 **Format:** ZIP container:
 
 ```
-project.glyphsmith (zip)
+project.banatext (zip)
 ├── document.json        # schema v1: canvas, layers, effects, masks refs
 ├── images/<sha256>      # content-addressed source photos/backgrounds
 ├── fonts/<sha256>       # copies of *imported* user fonts actually used (OFL note: only if needed)
@@ -211,7 +211,7 @@ project.glyphsmith (zip)
 └── thumbnails/preview.jpg
 ```
 
-**Safety:** write to `*.tmp`, fsync, atomic rename. Autosave writes a rolling `autosave.glyphsmith` alongside; crash recovery on next launch offers it — directly answering the reference's `Autosaved` tile `[V p01]` with a documented mechanism.
+**Safety:** write to `*.tmp`, fsync, atomic rename. Autosave writes a rolling `autosave.banatext` alongside; crash recovery on next launch offers it — directly answering the reference's `Autosaved` tile `[V p01]` with a documented mechanism.
 
 **Versioning:** `formatVersion` in `document.json`; `core` ships `Migration` chain (`1→2→…`). Forward-compat: unknown keys must be *preserved* on round-trip (write them back) so a newer file opened in an older build doesn't lose data silently.
 

@@ -19,7 +19,7 @@ import androidx.compose.ui.unit.Dp
 enum class Glyph {
     STYLE, FONT, FORMAT, COLOR, STROKE, HIGHLIGHT, BACKGROUND, SPACING, POSITION,
     ROTATE3D, DEPTH3D, PERSPECTIVE, BEND, SHADOW, GRADIENT, TEXTURE, OPACITY, ERASE,
-    BACK, GRID, UNDO, REDO, ADD, STYLE_DIAMOND, EXPORT,
+    BACK, GRID, UNDO, REDO, ADD, STYLE_DIAMOND, EXPORT, CHECK,
 }
 
 @Composable
@@ -293,6 +293,14 @@ fun GlyphIcon(
                 drawLine(dark, p(12.6f, 7.6f), p(16.6f, 12f), v(2.2f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
                 drawLine(dark, p(12.6f, 16.4f), p(16.6f, 12f), v(2.2f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
             }
+            Glyph.CHECK -> {
+                path {
+                    moveTo(4f, 12.5f)
+                    lineTo(9.5f, 18f)
+                    lineTo(20f, 6f)
+                }
+            }
+
         }
     }
 }

@@ -20,7 +20,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "glyphsmith"
+rootProject.name = "banatext"
 
 include(":core")
 include(":app")

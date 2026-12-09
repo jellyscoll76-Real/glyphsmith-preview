@@ -44,7 +44,7 @@ The Android SDK (428 MB), Gradle (142 MB) and caches (792 MB) survived intact he
 
 ### What "verify it's actually available" means here (§4) — do not skip
 
-1. User creates (or authorizes creation of) a **public** repository, e.g. `glyphsmith-app`, and grants push access (or acts on our behalf).
+1. User creates (or authorizes creation of) a **public** repository, e.g. `banatext-app`, and grants push access (or acts on our behalf).
 2. Push a trivial skeleton (settings.gradle.kts + empty `core` + README).
 3. Push `.github/workflows/ci.yml` with one job: `actions/checkout` → `setup-java@v4 (temurin 17)` → `gradle --no-daemon test` — must go green.
 4. Add an `assemble` job for the empty Android skeleton; must produce an APK artifact.

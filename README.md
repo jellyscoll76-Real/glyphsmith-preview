@@ -1,79 +1,75 @@
-# Glyphsmith
+# BanaText
 
-**An independent, open-source Android text-on-image editor.**
+An independent, open-source Android text and image editor.
 
-Glyphsmith is a clean-room Android application built from scratch. Its product-design goal is to recreate the familiar interaction model of Add Text-style editors—home background/style choices, a square editing canvas, a seven-slot command bar, a contextual horizontally scrolling tool rail, and direct text-object editing—without copying third-party source code, Smali, proprietary assets, fonts, or libraries.
+BanaText is a clean-room recreation of the observable Add Text 12.8.2 experience, implemented independently in Kotlin and Jetpack Compose. The reference screenshots and the 23-screen audit in docs/M0-02-interface-audit.md define the product requirements. The application does not use Add Text source code, Smali, proprietary assets, fonts, or binaries as its implementation foundation.
 
-The current application ID is an interim development identifier: `dev.glyphsmith.preview`. It is not the final package name or brand identity.
+- Android application ID: dev.banatext.app
+- Version: 0.2.0-preview (version code 2)
+- Primary language: Kotlin
+- UI: Jetpack Compose / Material 3 primitives
+- Storage: app-private BanaText project files plus exported images in Pictures/BanaText
+- Network: no INTERNET permission, no analytics, ads, subscriptions, or billing
 
-## Current implementation snapshot — 2026-12-09
+## Reference-first UI inventory
 
-The first real editing slice is now implemented in source:
+The reference audit covers:
+- Home: Background, Projects, Saved Images, Style.
+- Settings: Data, Max image size, Support, About.
+- Editor: seven fixed top slots, square checkerboard canvas and 18-item contextual tool rail.
+- Tool panels: Style, Font, Format, Color, Stroke, Highlight, Background, Spacing, Position, 3D Rotate, 3D, Perspective, Bend, Shadow, Gradient, Texture, Opacity.
+- Erase workspace: its own four-slot top bar and brush/eraser controls.
 
-- Home screen with solid background swatches, gradient presets, gallery import, autosaved-project access, style presets, settings, and About/licenses.
-- Square canvas with transparency checkerboard, letterbox, background color/gradient/photo, grid overlay, selectable text objects, and drag-to-position.
-- Seven-slot editor top bar with back, grid, undo, add layer, redo, styles, and export.
-- Eighteen horizontally scrolling tools: Style, Font, Format, Color, Stroke, Highlight, Background, Spacing, Position, 3D Rotate, 3D, Perspective, Bend, Shadow, Gradient, Texture, Opacity, and Erase.
-- Text entry/editing, duplicate/delete, system font families, bold/italic/underline/strike, alignment, size, color, opacity, stroke, highlight, background box, spacing, rotation, perspective presets, bend, extrusion depth, shadow, and gradient fill.
-- Offline document JSON storage, debounced local autosave, undo/redo snapshots for editing actions, grid-snapping preference, photo background import, and PNG export from the document renderer.
-- No analytics, advertisements, subscriptions, or `INTERNET` permission.
+The tool rail appears only when a layer is selected. The selected layer shows handles on the canvas; the editor does not insert a separate Edit/Copy/Delete toolbar. Tool panels are inline, and the canvas is resized/recentered above them.
 
-**Important verification status:** this source has not yet passed an Android Gradle build in CI and has not been installed or exercised on a physical device. The feature list above describes implemented source paths, not a verified APK. The next gate is GitHub Actions `:core:test` and `:app:assembleDebug`, then install and interaction checks on a real Android phone.
+## Current implementation
 
-## Known gaps (not hidden)
+- BanaText app identity, launcher icon, package and version.
+- Home background palette, checkerboard, gradient previews, gallery/recent-media rail, projects with local thumbnails, Saved Images rail, and effect-preview cards.
+- Settings with JSON project import/export, image resolution, support, and About/licensing entries.
+- Editable text layers with canvas hit testing, direct dragging, eight selection affordances, delete/edit/copy/rotate/scale/resize actions, and a separate perspective-handle mode.
+- Seven-slot editor top bar and horizontally scrolling 18-tool rail, automatically scrolling the selected tool into view.
+- Inline text entry/editing (no text-entry dialog).
+- Font, formatting, color, stroke, highlight, background, spacing, position, 3D rotate, depth, perspective, bend, shadow, gradient, texture, opacity and erase panels.
+- Private font import and custom typeface rendering.
+- Private texture import and cached bitmap shader rendering.
+- Persisted erase strokes with brush size, opacity, hardness and brush/eraser modes.
+- Offline project JSON persistence, autosave and per-project thumbnails.
+- PNG export to a user-selected location and a second copy in Pictures/BanaText.
+- Effect registry with typed descriptors; user-installable declarative .glyphfx packs are the next extension milestone.
 
-- Erase is currently an object-removal action; freehand pixel-mask erasing is not implemented.
-- Texture currently routes to selecting a canvas background image; text/image texture fill is not implemented.
-- Shapes and stickers are represented by basic text glyphs/emoji; there is no full vector-shape or sticker library yet.
-- 3D rotation and perspective are lightweight transforms, not a full perspective mesh renderer.
-- Bend uses a simple curved text baseline; advanced wrap/warp controls are not implemented.
-- Font choices currently use Android system typefaces. There is no custom-font browser, font downloads, or bundled font collection.
-- Project storage currently keeps a single autosave document; named projects, multi-project browsing, import/export of editable project files, and style-library management remain future work.
-- No final visual-parity claim is made until side-by-side device captures are compared against the reference screens.
+## Honest gaps
 
-## Clean-room boundary
+- The currently implemented perspective panel changes a lightweight transform; it is not yet a full projective four-corner mesh warp.
+- Shape and sticker layers are not yet a full vector/object library.
+- Background crop/resize/flip controls are not all wired to an image transform model.
+- Font categories/favorites and the complete font catalogue need their own persistent library index; system fonts and imported custom font files work as the first slice.
+- Style panel behaviour, grid panel details and some export/project-management options are still being refined against the reference audit.
+- No 100% visual-parity claim is made until the current APK is installed and compared on the same device against the source screenshots.
 
-Reference material is used only to understand observable layout, behavior, and product requirements. Glyphsmith uses independently written Kotlin/Compose code and independently created UI elements. Do not copy Add Text source code, decompiled classes, Smali, proprietary libraries, fonts, images, icons, or other protected assets into this repository. Any future third-party dependency or bundled font must have a compatible license and its notices must be retained.
+## Clean-room rule
 
-The version-matched public decompilation previously inspected is **not** byte-identical to the exact APK uploaded by the user. It is only a separately sourced reference build. The original uploaded APK, when available, remains the authority for claims about that particular file. Neither reference archive is a code foundation for Glyphsmith.
+The Add Text application is a product-behaviour and visual reference only. All BanaText UI, icons, model, renderer, app code and included previews are independently authored. Public libraries may be used only with their own compatible license and attribution. Never transplant Add Text code, Smali, proprietary fonts or images into this repository.
 
-## Architecture
-
-- `core/` — pure Kotlin/JVM primitives and tests.
-- `app/` — Android application, Compose UI, document model, canvas renderer, local storage, and import/export.
-- `docs/` — reference audit, UI measurements, roadmap, licensing notes, and verification ledger.
-- `licenses/` — notices for third-party components and future bundled assets.
-
-The app is offline-first. Canvas rendering and project storage run locally on the device.
+Open-source research notes:
+- docs/architecture/OPEN-SOURCE-EDITOR-RESEARCH.md
+- docs/architecture/EFFECT-PLUGIN-ARCHITECTURE.md
+- docs/design/HOME-SCREEN-VISUAL-AUDIT.md
 
 ## Build
 
-Prerequisites: JDK 17, Android SDK platform/build-tools matching the Gradle configuration, and network access to Google Maven/Maven Central on first build.
+Requirements: JDK 17, Android SDK/build-tools matching Gradle configuration.
 
-```sh
-./gradlew :core:test
-./gradlew :app:assembleDebug
-```
+Run ./gradlew :core:test and ./gradlew :app:assembleDebug.
 
-The repository CI workflow runs the core JVM tests, assembles a universal debug APK, records its SHA-256 and signing-certificate fingerprint, and uploads the APK as a workflow artifact.
+GitHub Actions runs core JVM tests, builds the universal debug APK, reports SHA-256 and signing certificate fingerprint, and uploads banatext-debug-apk.
+
+## Project files and extension model
+
+Editable projects use the .banatext extension internally. The interchange JSON uses the versioned document schema. Project files and imported fonts/textures are stored in app-private storage.
+
+Effects use a registry and typed parameter descriptors. .glyphfx packs are planned as data-only packages containing validated parameters and supported render operations; downloaded packs will never execute DEX, JAR, native code, or scripts. New executable rendering algorithms are added as reviewed Kotlin modules and require a new APK build.
 
 ## Licensing
 
-Project code is Apache-2.0 (see `LICENSE`). Third-party components and notices are tracked in `LICENSES.md`. No Add Text proprietary code or assets are included.
-
-Glyphsmith is not affiliated with or endorsed by Add Text (`com.nand.addtext`) or its publisher.
-
-## Home-screen rebuild — 2026-12-09
-
-The first fidelity pass now follows the supplied Add Text home screenshot more closely: a palette/checkerboard rail, gradient previews, permission-aware recent media, real autosave/project thumbnail cards, white selected style tab, effect-specific style previews, and thin horizontal rail indicators. The previous footer copy and generic Aa placeholder cards are removed.
-
-Photo-library access is optional and requested only when the user taps the photo-access affordance. The app declares Android media read permissions; it still has no network permission.
-
-Recent project previews are rendered locally and stored alongside each project. Tapping a recent media thumbnail creates a new document with that image as its background. Tapping a project opens its saved editable document.
-
-See:
-- docs/design/HOME-SCREEN-VISUAL-AUDIT.md
-- docs/architecture/OPEN-SOURCE-EDITOR-RESEARCH.md
-- docs/architecture/EFFECT-PLUGIN-ARCHITECTURE.md
-
-**Verification:** this home-screen rebuild is source-complete but still needs a fresh GitHub Actions build and a device screenshot comparison. The earlier run #16 APK predates this redesign and must not be used as evidence of home-screen parity.
+BanaText code is Apache-2.0 (see LICENSE). Third-party dependencies and notices are tracked in LICENSES.md. BanaText is not affiliated with or endorsed by Add Text or its publisher.

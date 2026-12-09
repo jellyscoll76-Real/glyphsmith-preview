@@ -1,6 +1,6 @@
-# Glyphsmith home-screen visual audit
+# BanaText home-screen visual audit
 
-Date: 2026-12-09. Reference: the two product screenshots attached in the current conversation (Glyphsmith and Add Text, both 687 × 1536). The other attachments are CI screenshots, not product UI references. The earlier 23-screenshot audit/PDF is not among the current conversation attachments, so unseen screens are not treated as inspected.
+Date: 2026-12-09. Reference: the two product screenshots attached in the current conversation (BanaText and Add Text, both 687 × 1536). The other attachments are CI screenshots, not product UI references. The earlier 23-screenshot audit/PDF is not among the current conversation attachments, so unseen screens are not treated as inspected.
 
 ## Target composition (Add Text reference)
 
@@ -11,9 +11,9 @@ Date: 2026-12-09. Reference: the two product screenshots attached in the current
 5. Styles: Standard / My Styles compact segmented pills. The selected Standard pill is white with dark text, and the other tab is dark and outlined. Each larger style card previews actual effect-applied typography (Shadow, Bend, Stroke, 3D, etc.), not generic Aa plus a small caption.
 6. Page rhythm: tight horizontal padding, consistent gaps, populated horizontal rails that continue off-screen; no marketing/footer block below Styles.
 
-## Confirmed gaps in the previous Glyphsmith screenshot
+## Confirmed gaps in the previous BanaText screenshot
 
-| Area | Previous Glyphsmith | Add Text target | Correction |
+| Area | Previous BanaText | Add Text target | Correction |
 |---|---|---|---|
 | Header | Toggle too high; Unicode gear | Lower aligned header, real gear, divider | Tune top spacing, draw settings glyph, add divider |
 | Palette | Gray square and glyph | Palette icon and checkerboard | Draw palette/checkerboard controls |
@@ -34,4 +34,4 @@ Date: 2026-12-09. Reference: the two product screenshots attached in the current
 
 ## Clean-room boundary
 
-The supplied screenshot is a product-design specification. Glyphsmith source, sample previews, icons, project cards and effect renderers are independently authored. Public open-source components may be used under their own licenses with required notices. No Add Text code, Smali, proprietary fonts, images or assets are copied.
+The supplied screenshot is a product-design specification. BanaText source, sample previews, icons, project cards and effect renderers are independently authored. Public open-source components may be used under their own licenses with required notices. No Add Text code, Smali, proprietary fonts, images or assets are copied.

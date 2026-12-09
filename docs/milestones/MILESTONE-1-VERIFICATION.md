@@ -15,8 +15,8 @@ This file is the honest ledger; update it only when the evidence exists.
 - [x] `core` pure-JVM module: minimal document header + serialisation round-trip test
       (**verified locally 2026-12-08: `:core:test` → 3 tests, 0 failures** on JDK 21
       targeting 17; CI will re-run on JDK 17)
-- [x] Interim application ID labeled as preview: `dev.glyphsmith.preview`
-- [x] Dedicated stable **test-signing key** generated (PKCS12, alias `glyphsmith-test`,
+- [x] Interim application ID labeled as preview: `dev.banatext.app`
+- [x] Dedicated stable **test-signing key** generated (PKCS12, alias `banatext-test`,
       valid 2026-12-08 → 2056-11-30). SHA-256 fingerprint:
       `DA:83:AE:A6:98:72:E9:7C:FD:C6:B8:9F:DE:51:90:25:AA:71:39:A2:10:28:C8:C1:78:DE:46:89:ED:1F:09:F2`
       Keystore + passwords live in `.secrets/` (gitignored), **outside version control**.
@@ -32,9 +32,9 @@ This file is the honest ledger; update it only when the evidence exists.
 1. **GitHub authorization.** Creating/pushing to a public repository requires your
    decision and credentials. The sandbox has no repo, no remote, and no tokens.
 2. **CI verification run.** After pushing, the `CI` workflow must go green and the
-   `glyphsmith-preview-debug-apk` artifact must be downloaded and signature-checked.
+   `banatext-preview-debug-apk` artifact must be downloaded and signature-checked.
 3. **Test-key distribution to CI.** The test keystore is not yet configured as CI
-   secrets (`GLYPHSMITH_TEST_KEYSTORE_B64`, `GLYPHSMITH_TEST_STOREPASS`). Until it is,
+   secrets (`BANATEXT_TEST_KEYSTORE_B64`, `BANATEXT_TEST_STOREPASS`). Until it is,
    the CI debug APK is signed with the runner's ephemeral debug key and
    **cannot update a previous tester install**.
 4. **Install verification** on a physical device (fresh install → reinstall/update).
@@ -63,7 +63,7 @@ This file is the honest ledger; update it only when the evidence exists.
 - The new app/editor source has **not yet been compiled by Android Gradle CI**.
 - No APK artifact from this editor implementation has been verified.
 - No fresh install, launch, export, or device interaction test has been performed.
-- The application ID dev.glyphsmith.preview is interim; changing it later requires
+- The application ID dev.banatext.app is interim; changing it later requires
   uninstalling this preview build.
 - CI signing remains ephemeral until stable test-key secrets are configured.
 - Release signing is intentionally unconfigured.

@@ -26,7 +26,7 @@ Each milestone ends with `docs/milestones/MILESTONE-<n>-VERIFICATION.md` (templa
 | UI | rail presence/order, panel open/close, handle-set switching (perspective mode has 4 handles, transform 8, none in erase), selected-state tint | Compose UI tests | CI (device-less via Robolectric) + device |
 | Instrumented | canvas gestures, erase latency, export path | AndroidJUnit4 on ≥ 2 physical devices | device lab / CI device lane |
 | Perf | M0-08 targets | Macrobenchmark | release lane |
-| Fuzz/robustness | malformed `.glyphsmith`, corrupt fonts, huge canvases (32k? clamp to 16k) | property-based-ish generators, bounded | CI |
+| Fuzz/robustness | malformed `.banatext`, corrupt fonts, huge canvases (32k? clamp to 16k) | property-based-ish generators, bounded | CI |
 | Security/privacy | no network calls (strict `NetworkSecurityConfig` + no INTERNET permission — **remove `INTERNET` entirely in v1**), no analytics | manifest audit in review | CI |
 
 **Note on removing `INTERNET`:** if there is genuinely no server in v1, dropping the permission is the strongest possible privacy statement and simplifies review. Font packs (later) will re-add it scoped with a clear prompt. Decide explicitly at M5.
@@ -49,7 +49,7 @@ Each milestone ends with `docs/milestones/MILESTONE-<n>-VERIFICATION.md` (templa
 ## 4. Interruption & data-loss safety in dev
 
 - Project writes are atomic (tmp + rename) — already architected (`M0-05 §7`).
-- The `.glyphsmith` format keeps autosave separate from explicit saves.
+- The `.banatext` format keeps autosave separate from explicit saves.
 - CI builds never mutate user data; local builds must not run `clean` on the user's only checkout.
 - Repo hygiene: no keystores, no `local.properties`, `*.keystore` in `.gitignore`.
 

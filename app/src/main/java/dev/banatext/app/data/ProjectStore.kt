@@ -8,7 +8,7 @@ import java.io.File
 /** Offline project files, compact thumbnails and an always-current autosave. */
 object ProjectStore {
     private fun folder(context: Context): File = File(context.filesDir, "projects").apply { mkdirs() }
-    private fun projectFile(context: Context, id: String) = File(folder(context), "$id.glyph")
+    private fun projectFile(context: Context, id: String) = File(folder(context), "$id.banatext")
     private fun thumbnailFile(context: Context, id: String) = File(folder(context), "$id.png")
 
     fun save(context: Context, document: EditorDocument, thumbnail: Bitmap? = null) {
@@ -16,7 +16,7 @@ object ProjectStore {
         val projectFolder = folder(context)
         writeTextAtomically(projectFile(context, updated.id), updated.toJson())
 
-        val autosave = File(projectFolder, "autosave.glyph")
+        val autosave = File(projectFolder, "autosave.banatext")
         writeTextAtomically(autosave, updated.toJson())
 
         thumbnail?.let { bitmap ->
@@ -36,7 +36,7 @@ object ProjectStore {
     }.getOrNull()
 
     fun loadAutosave(context: Context): EditorDocument? = runCatching {
-        val file = File(folder(context), "autosave.glyph")
+        val file = File(folder(context), "autosave.banatext")
         if (file.isFile) EditorDocument.fromJson(file.readText(Charsets.UTF_8)) else null
     }.getOrNull()
 
@@ -46,7 +46,7 @@ object ProjectStore {
         return root.listFiles()
             .orEmpty()
             .asSequence()
-            .filter { it.isFile && it.extension == "glyph" && it.nameWithoutExtension != autosaveId }
+            .filter { it.isFile && it.extension == "banatext" && it.nameWithoutExtension != autosaveId }
             .mapNotNull { file ->
                 runCatching {
                     val doc = EditorDocument.fromJson(file.readText(Charsets.UTF_8))
@@ -67,7 +67,7 @@ object ProjectStore {
         File(folder(context), "autosave.png").takeIf(File::isFile)?.absolutePath
 
     fun hasAutosave(context: Context): Boolean =
-        File(folder(context), "autosave.glyph").isFile
+        File(folder(context), "autosave.banatext").isFile
 
     private fun writeTextAtomically(target: File, value: String) {
         val temp = File(target.parentFile, "${target.name}.tmp")

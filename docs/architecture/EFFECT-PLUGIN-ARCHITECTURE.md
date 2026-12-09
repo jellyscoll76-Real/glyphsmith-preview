@@ -1,4 +1,4 @@
-# Glyphsmith effect/plugin architecture
+# BanaText effect/plugin architecture
 
 Status: architecture proposal for implementation in the next editor foundation slice.
 
