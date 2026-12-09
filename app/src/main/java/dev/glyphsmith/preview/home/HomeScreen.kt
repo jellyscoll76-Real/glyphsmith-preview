@@ -2,11 +2,9 @@ package dev.glyphsmith.preview.home
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas as NativeCanvas
 import android.graphics.Color as NativeColor
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
@@ -22,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,12 +46,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -136,6 +135,7 @@ fun HomeScreen(
     onBackground: (Int) -> Unit,
     onGradient: (Int, Int) -> Unit,
     onGallery: () -> Unit,
+    onRecentImageSelected: (Uri) -> Unit,
     onRequestPhotoPermission: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
@@ -162,10 +162,7 @@ fun HomeScreen(
         Spacer(Modifier.fillMaxWidth().height(1.dp).background(if (darkMode) Color(0xFF303030) else Color(0xFFCCCCCC)))
 
         HomeSection(title = "Background", titleColor = pageText, topPadding = 12.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            HorizontalRail {
                 PaletteButton()
                 Spacer(Modifier.width(8.dp))
                 CheckerboardSwatch(onClick = { onBackground(NativeColor.TRANSPARENT) })
@@ -177,10 +174,7 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(9.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            HorizontalRail {
                 gradientPresets.forEach { preset ->
                     GradientSwatch(preset = preset, onClick = { onGradient(preset.start, preset.end) })
                     Spacer(Modifier.width(8.dp))
@@ -188,14 +182,11 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            HorizontalRail {
                 GalleryTile(onClick = onGallery)
                 recentImages.forEach { item ->
                     Spacer(Modifier.width(8.dp))
-                    RecentImageTile(item = item, onClick = { onGallery() })
+                    RecentImageTile(item = item, onClick = onRecentImageSelected)
                 }
                 if (!hasPhotoPermission) {
                     Spacer(Modifier.width(8.dp))
@@ -205,10 +196,7 @@ fun HomeScreen(
         }
 
         HomeSection(title = "Projects", titleColor = pageText, topPadding = 16.dp) {
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.Top,
-            ) {
+            HorizontalRail(verticalAlignment = Alignment.Top) {
                 if (hasAutosave) {
                     AutosaveProjectTile(thumbnailPath = autosaveThumbnailPath, onClick = onOpenAutosave)
                     Spacer(Modifier.width(8.dp))
@@ -238,15 +226,46 @@ fun HomeScreen(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                stylePresets.forEach { preset ->
-                    StylePreviewCard(preset = preset, onClick = { onStyle(preset.layer) })
-                    Spacer(Modifier.width(8.dp))
+            if (selectedTab == "Standard") {
+                HorizontalRail {
+                    stylePresets.forEach { preset ->
+                        StylePreviewCard(preset = preset, onClick = { onStyle(preset.layer) })
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    CustomStyleCard(onClick = { onStyle(TextLayer(text = "Your text")) })
                 }
-                CustomStyleCard(onClick = { onStyle(TextLayer(text = "Your text")) })
+            } else {
+                Text("No saved styles yet", color = secondaryText, fontSize = 12.sp, modifier = Modifier.padding(vertical = 12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun HorizontalRail(
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val scrollState = rememberScrollState()
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(scrollState),
+            verticalAlignment = verticalAlignment,
+            content = content,
+        )
+        if (scrollState.maxValue > 0) {
+            Canvas(Modifier.fillMaxWidth().height(2.dp)) {
+                drawRect(Color(0xFF424242))
+                val total = (scrollState.viewportSize + scrollState.maxValue).toFloat().coerceAtLeast(1f)
+                val thumbWidth = size.width * (scrollState.viewportSize / total)
+                val travel = (size.width - thumbWidth).coerceAtLeast(0f)
+                val fraction = scrollState.value.toFloat() / scrollState.maxValue.toFloat()
+                drawRoundRect(
+                    color = Color(0xFF9B9B9B),
+                    topLeft = androidx.compose.ui.geometry.Offset(travel * fraction, 0f),
+                    size = androidx.compose.ui.geometry.Size(thumbWidth.coerceAtLeast(10f), size.height),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height, size.height),
+                )
             }
         }
     }
@@ -386,7 +405,7 @@ private fun AllowPhotosTile(onClick: () -> Unit) {
 }
 
 @Composable
-private fun RecentImageTile(item: RecentMediaItem, onClick: () -> Unit) {
+private fun RecentImageTile(item: RecentMediaItem, onClick: (Uri) -> Unit) {
     val context = LocalContext.current
     val bitmap by produceState<Bitmap?>(initialValue = null, item.uri) {
         value = withContext(Dispatchers.IO) {
@@ -404,7 +423,7 @@ private fun RecentImageTile(item: RecentMediaItem, onClick: () -> Unit) {
     }
     Box(
         Modifier.size(width = 112.dp, height = 112.dp).clip(RoundedCornerShape(6.dp))
-            .border(1.dp, borderColor, RoundedCornerShape(6.dp)).clickable(onClick = onClick),
+            .border(1.dp, borderColor, RoundedCornerShape(6.dp)).clickable { onClick(item.uri) },
         contentAlignment = Alignment.Center,
     ) {
         bitmap?.let {

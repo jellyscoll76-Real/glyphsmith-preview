@@ -62,3 +62,18 @@ The repository CI workflow runs the core JVM tests, assembles a universal debug 
 Project code is Apache-2.0 (see `LICENSE`). Third-party components and notices are tracked in `LICENSES.md`. No Add Text proprietary code or assets are included.
 
 Glyphsmith is not affiliated with or endorsed by Add Text (`com.nand.addtext`) or its publisher.
+
+## Home-screen rebuild — 2026-12-09
+
+The first fidelity pass now follows the supplied Add Text home screenshot more closely: a palette/checkerboard rail, gradient previews, permission-aware recent media, real autosave/project thumbnail cards, white selected style tab, effect-specific style previews, and thin horizontal rail indicators. The previous footer copy and generic Aa placeholder cards are removed.
+
+Photo-library access is optional and requested only when the user taps the photo-access affordance. The app declares Android media read permissions; it still has no network permission.
+
+Recent project previews are rendered locally and stored alongside each project. Tapping a recent media thumbnail creates a new document with that image as its background. Tapping a project opens its saved editable document.
+
+See:
+- docs/design/HOME-SCREEN-VISUAL-AUDIT.md
+- docs/architecture/OPEN-SOURCE-EDITOR-RESEARCH.md
+- docs/architecture/EFFECT-PLUGIN-ARCHITECTURE.md
+
+**Verification:** this home-screen rebuild is source-complete but still needs a fresh GitHub Actions build and a device screenshot comparison. The earlier run #16 APK predates this redesign and must not be used as evidence of home-screen parity.
