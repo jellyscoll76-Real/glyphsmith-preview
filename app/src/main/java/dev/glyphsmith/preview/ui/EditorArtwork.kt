@@ -434,3 +434,35 @@ private fun hitTest(
             documentY >= bounds.top - padding && documentY <= bounds.bottom + padding
     }?.id
 }
+
+/** Small, independent artwork preview used by recent-project cards. */
+fun renderDocumentThumbnail(
+    document: EditorDocument,
+    backgroundBitmap: Bitmap?,
+    targetSize: Int = 224,
+): Bitmap {
+    val side = targetSize.coerceIn(96, 512)
+    val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
+    val canvas = NativeCanvas(bitmap)
+    canvas.drawColor(0xFF282828.toInt())
+    canvas.save()
+    canvas.scale(side.toFloat() / document.width, side.toFloat() / document.height)
+
+    if (document.backgroundColor == NativeColor.TRANSPARENT && !document.gradientEnabled && backgroundBitmap == null) {
+        drawChecker(canvas, document.width.toFloat(), document.height.toFloat(), 24f)
+    } else if (document.backgroundColor != NativeColor.TRANSPARENT) {
+        canvas.drawColor(document.backgroundColor)
+    }
+    if (document.gradientEnabled) {
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = makeGradient(document.gradientStart, document.gradientEnd, document.gradientAngle, document.width, document.height)
+        }
+        canvas.drawRect(0f, 0f, document.width.toFloat(), document.height.toFloat(), paint)
+    }
+    backgroundBitmap?.let { image ->
+        canvas.drawBitmap(image, null, fitRect(image.width, image.height, document.width, document.height), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    }
+    document.layers.forEach { drawLayer(canvas, it, document.width, document.height) }
+    canvas.restore()
+    return bitmap
+}
