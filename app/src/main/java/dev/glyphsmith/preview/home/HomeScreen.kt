@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color as NativeColor
 import android.graphics.LinearGradient
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
