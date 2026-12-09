@@ -6,17 +6,17 @@ plugins {
 // Repeatable test signing: enabled only when the keystore path and password are
 // provided via environment variables. Never hard-code credentials here; the
 // keystore itself is never committed (see .gitignore / .secrets/).
-val testKeystorePath: String? = System.getenv("GLYPHSMITH_TEST_KEYSTORE")
-val testStorePassword: String? = System.getenv("GLYPHSMITH_TEST_STOREPASS")
+val testKeystorePath: String? = System.getenv("BANATEXT_TEST_KEYSTORE")
+val testStorePassword: String? = System.getenv("BANATEXT_TEST_STOREPASS")
 val hasTestSigning = !testKeystorePath.isNullOrBlank() && !testStorePassword.isNullOrBlank()
 
 android {
-    namespace = "dev.glyphsmith.preview"
+    namespace = "dev.banatext.app"
     compileSdk = libs.versions.compileSdk.get().toInt()
 
     defaultConfig {
         // Interim development identifier. NOT the final application ID.
-        applicationId = "dev.glyphsmith.preview"
+        applicationId = "dev.banatext.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 1
@@ -29,7 +29,7 @@ android {
                 storeFile = file(testKeystorePath!!)
                 storeType = "PKCS12"
                 storePassword = testStorePassword
-                keyAlias = "glyphsmith-test"
+                keyAlias = "banatext-test"
                 keyPassword = testStorePassword
             }
         }

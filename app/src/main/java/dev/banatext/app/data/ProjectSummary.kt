@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.data
+package dev.banatext.app.data
 
 data class ProjectSummary(
     val id: String,

@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.model
+package dev.banatext.app.model
 
 import android.graphics.Color
 import org.json.JSONArray

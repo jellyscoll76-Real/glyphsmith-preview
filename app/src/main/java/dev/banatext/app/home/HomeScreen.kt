@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.home
+package dev.banatext.app.home
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -58,9 +58,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.glyphsmith.preview.data.ProjectSummary
-import dev.glyphsmith.preview.data.RecentMediaItem
-import dev.glyphsmith.preview.model.TextLayer
+import dev.banatext.app.data.ProjectSummary
+import dev.banatext.app.data.RecentMediaItem
+import dev.banatext.app.model.TextLayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.cos

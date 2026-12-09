@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.ui.components
+package dev.banatext.app.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

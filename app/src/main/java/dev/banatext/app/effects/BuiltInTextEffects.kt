@@ -1,6 +1,6 @@
-package dev.glyphsmith.preview.effects
+package dev.banatext.app.effects
 
-import dev.glyphsmith.preview.model.TextLayer
+import dev.banatext.app.model.TextLayer
 
 object BuiltInTextEffects {
     private fun number(id: String, label: String, default: Float, min: Float, max: Float) =
@@ -24,7 +24,7 @@ object BuiltInTextEffects {
     val plugins: List<TextEffectPlugin> = listOf(
         object : TextEffectPlugin {
             override val descriptor = EffectDescriptor(
-                id = "glyphsmith.text.shadow",
+                id = "banatext.text.shadow",
                 displayName = "Drop Shadow",
                 category = "Lighting",
                 description = "Offset and soften a text shadow.",
@@ -47,7 +47,7 @@ object BuiltInTextEffects {
         },
         object : TextEffectPlugin {
             override val descriptor = EffectDescriptor(
-                id = "glyphsmith.text.outline",
+                id = "banatext.text.outline",
                 displayName = "Outline",
                 category = "Typography",
                 description = "Draw a colored stroke around text.",
@@ -64,7 +64,7 @@ object BuiltInTextEffects {
         },
         object : TextEffectPlugin {
             override val descriptor = EffectDescriptor(
-                id = "glyphsmith.text.gradient",
+                id = "banatext.text.gradient",
                 displayName = "Gradient Fill",
                 category = "Color",
                 description = "Fill text with a two-color gradient.",
@@ -84,7 +84,7 @@ object BuiltInTextEffects {
         },
         object : TextEffectPlugin {
             override val descriptor = EffectDescriptor(
-                id = "glyphsmith.text.extrusion",
+                id = "banatext.text.extrusion",
                 displayName = "3D Extrusion",
                 category = "Depth",
                 description = "Create layered depth behind text.",
@@ -102,7 +102,7 @@ object BuiltInTextEffects {
         },
         object : TextEffectPlugin {
             override val descriptor = EffectDescriptor(
-                id = "glyphsmith.text.bend",
+                id = "banatext.text.bend",
                 displayName = "Bend",
                 category = "Transform",
                 description = "Curve the baseline of text.",

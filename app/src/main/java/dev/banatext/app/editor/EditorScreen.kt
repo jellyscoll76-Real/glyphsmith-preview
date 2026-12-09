@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.editor
+package dev.banatext.app.editor
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -46,12 +46,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.glyphsmith.preview.model.EditorDocument
-import dev.glyphsmith.preview.model.TextLayer
-import dev.glyphsmith.preview.ui.EditorArtwork
-import dev.glyphsmith.preview.ui.components.EditorMetrics
-import dev.glyphsmith.preview.ui.components.Glyph
-import dev.glyphsmith.preview.ui.components.GlyphIcon
+import dev.banatext.app.model.EditorDocument
+import dev.banatext.app.model.TextLayer
+import dev.banatext.app.ui.EditorArtwork
+import dev.banatext.app.ui.components.EditorMetrics
+import dev.banatext.app.ui.components.Glyph
+import dev.banatext.app.ui.components.GlyphIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.UUID

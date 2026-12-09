@@ -1,8 +1,8 @@
-package dev.glyphsmith.preview.data
+package dev.banatext.app.data
 
 import android.content.Context
 import android.graphics.Bitmap
-import dev.glyphsmith.preview.model.EditorDocument
+import dev.banatext.app.model.EditorDocument
 import java.io.File
 
 /** Offline project files, compact thumbnails and an always-current autosave. */
@@ -24,7 +24,7 @@ object ProjectStore {
             writeBitmapAtomically(File(projectFolder, "autosave.png"), bitmap)
         }
 
-        context.getSharedPreferences("glyphsmith-projects", Context.MODE_PRIVATE)
+        context.getSharedPreferences("banatext-projects", Context.MODE_PRIVATE)
             .edit()
             .putString("last_project_id", updated.id)
             .apply()

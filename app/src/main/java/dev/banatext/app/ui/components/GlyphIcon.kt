@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.ui.components
+package dev.banatext.app.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 
 /**
- * Original, hand-drawn 24dp-viewport icons for the Glyphsmith preview shell.
+ * Original, hand-drawn 24dp-viewport icons for the BanaText preview shell.
  * Drawn with primitives only — no third-party assets. Each icon is a simple
  * stroke glyph on a dark background, matching the audited reference style of
  * light-outline icons on dark chrome.

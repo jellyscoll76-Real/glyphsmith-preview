@@ -1,6 +1,6 @@
-package dev.glyphsmith.preview.effects
+package dev.banatext.app.effects
 
-import dev.glyphsmith.preview.model.TextLayer
+import dev.banatext.app.model.TextLayer
 
 enum class EffectParameterKind {
     Number,

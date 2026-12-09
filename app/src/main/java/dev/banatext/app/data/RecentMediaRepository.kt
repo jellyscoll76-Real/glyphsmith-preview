@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.data
+package dev.banatext.app.data
 
 import android.content.ContentUris
 import android.content.Context

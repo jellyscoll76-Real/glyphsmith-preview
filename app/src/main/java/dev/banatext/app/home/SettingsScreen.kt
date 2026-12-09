@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.home
+package dev.banatext.app.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -51,11 +51,11 @@ fun SettingsScreen(
         SettingValueRow("Report a problem", "Feedback and bug reports")
         DividerLine()
         GroupTitle("About")
-        SettingClickableRow("About Glyphsmith", onAbout)
+        SettingClickableRow("About BanaText", onAbout)
         SettingValueRow("Version", "0.1.0-preview")
         SettingValueRow("License", "Apache-2.0")
         Spacer(Modifier.height(18.dp))
-        Text("Glyphsmith works offline. Project files are stored inside the app's private storage. No analytics, advertising, subscriptions, or network permission are included.", color = Color(0xFF929292), fontSize = 12.sp, lineHeight = 18.sp)
+        Text("BanaText works offline. Project files are stored inside the app's private storage. No analytics, advertising, subscriptions, or network permission are included.", color = Color(0xFF929292), fontSize = 12.sp, lineHeight = 18.sp)
     }
 }
 

@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.ui.components
+package dev.banatext.app.ui.components
 
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost

@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview
+package dev.banatext.app
 
 import android.Manifest
 import android.content.Context
@@ -24,19 +24,19 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
-import dev.glyphsmith.preview.data.ProjectStore
-import dev.glyphsmith.preview.data.ProjectSummary
-import dev.glyphsmith.preview.data.RecentMediaItem
-import dev.glyphsmith.preview.data.RecentMediaRepository
-import dev.glyphsmith.preview.editor.EditorScreen
-import dev.glyphsmith.preview.effects.BuiltInTextEffects
-import dev.glyphsmith.preview.home.AboutScreen
-import dev.glyphsmith.preview.home.HomeScreen
-import dev.glyphsmith.preview.home.SettingsScreen
-import dev.glyphsmith.preview.model.EditorDocument
-import dev.glyphsmith.preview.model.TextLayer
-import dev.glyphsmith.preview.ui.renderDocumentBitmap
-import dev.glyphsmith.preview.ui.renderDocumentThumbnail
+import dev.banatext.app.data.ProjectStore
+import dev.banatext.app.data.ProjectSummary
+import dev.banatext.app.data.RecentMediaItem
+import dev.banatext.app.data.RecentMediaRepository
+import dev.banatext.app.editor.EditorScreen
+import dev.banatext.app.effects.BuiltInTextEffects
+import dev.banatext.app.home.AboutScreen
+import dev.banatext.app.home.HomeScreen
+import dev.banatext.app.home.SettingsScreen
+import dev.banatext.app.model.EditorDocument
+import dev.banatext.app.model.TextLayer
+import dev.banatext.app.ui.renderDocumentBitmap
+import dev.banatext.app.ui.renderDocumentThumbnail
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -94,12 +94,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         BuiltInTextEffects.registerAll()
-        setContent { GlyphsmithApp() }
+        setContent { BanaTextApp() }
     }
 }
 
 @Composable
-private fun GlyphsmithApp() {
+private fun BanaTextApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var screen by remember { mutableStateOf(RootScreen.Home) }
@@ -109,8 +109,8 @@ private fun GlyphsmithApp() {
     var projects by remember { mutableStateOf(emptyList<ProjectSummary>()) }
     var recentImages by remember { mutableStateOf(emptyList<RecentMediaItem>()) }
     var photoPermission by remember { mutableStateOf(hasImagePermission(context)) }
-    var darkMode by remember { mutableStateOf(context.getSharedPreferences("glyphsmith-settings", 0).getBoolean("dark_mode", true)) }
-    var gridSnapping by remember { mutableStateOf(context.getSharedPreferences("glyphsmith-settings", 0).getBoolean("grid_snapping", false)) }
+    var darkMode by remember { mutableStateOf(context.getSharedPreferences("banatext-settings", 0).getBoolean("dark_mode", true)) }
+    var gridSnapping by remember { mutableStateOf(context.getSharedPreferences("banatext-settings", 0).getBoolean("grid_snapping", false)) }
     var exportSnapshot by remember { mutableStateOf<EditorDocument?>(null) }
 
     suspend fun refreshHomeContent() {
@@ -225,7 +225,7 @@ private fun GlyphsmithApp() {
             darkMode = darkMode,
             onDarkModeChange = { enabled ->
                 darkMode = enabled
-                context.getSharedPreferences("glyphsmith-settings", 0).edit().putBoolean("dark_mode", enabled).apply()
+                context.getSharedPreferences("banatext-settings", 0).edit().putBoolean("dark_mode", enabled).apply()
             },
             onNewCanvas = { newDocument() },
             onOpenAutosave = {
@@ -285,7 +285,7 @@ private fun GlyphsmithApp() {
             onPickImage = { imagePicker.launch(arrayOf("image/*")) },
             onExport = {
                 exportSnapshot = document
-                exportPicker.launch("${document.title.ifBlank { "Glyphsmith" }}.png")
+                exportPicker.launch("${document.title.ifBlank { "BanaText" }}.png")
             },
             snapToGrid = gridSnapping,
         )
@@ -293,7 +293,7 @@ private fun GlyphsmithApp() {
             gridSnapping = gridSnapping,
             onGridSnappingChange = { enabled ->
                 gridSnapping = enabled
-                context.getSharedPreferences("glyphsmith-settings", 0).edit().putBoolean("grid_snapping", enabled).apply()
+                context.getSharedPreferences("banatext-settings", 0).edit().putBoolean("grid_snapping", enabled).apply()
             },
             onBack = { screen = RootScreen.Home },
             onAbout = { screen = RootScreen.About },

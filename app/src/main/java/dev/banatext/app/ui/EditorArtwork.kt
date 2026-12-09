@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.ui
+package dev.banatext.app.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas as NativeCanvas
@@ -22,8 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
-import dev.glyphsmith.preview.model.EditorDocument
-import dev.glyphsmith.preview.model.TextLayer
+import dev.banatext.app.model.EditorDocument
+import dev.banatext.app.model.TextLayer
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min

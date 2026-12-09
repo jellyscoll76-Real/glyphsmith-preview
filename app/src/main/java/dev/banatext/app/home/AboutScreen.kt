@@ -1,4 +1,4 @@
-package dev.glyphsmith.preview.home
+package dev.banatext.app.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.glyphsmith.preview.ui.components.EditorMetrics
+import dev.banatext.app.ui.components.EditorMetrics
 
 @Composable
 fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
@@ -30,15 +30,15 @@ fun AboutScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
         androidx.compose.material3.TextButton(onClick = onBack) {
             Text("← Back", color = Color(EditorMetrics.accentActive), fontSize = 14.sp)
         }
-        Text("About Glyphsmith", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("About BanaText", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
         Spacer24()
         Body(
-            "Glyphsmith is an independent, open-source Android application for placing and styling text on images. " +
+            "BanaText is an independent, open-source Android application for placing and styling text on images. " +
                 "It is implemented from scratch and is not affiliated with, endorsed by, or derived from Add Text " +
                 "(com.nand.addtext) or its publisher. Reference material used during design research is not included in this app.",
         )
         Spacer24()
-        Body("Build: 0.1.0-preview (versionCode 1)\nApplication ID: dev.glyphsmith.preview (interim development identifier, not final)\nLicense: Apache-2.0\nSource: see repository README and LICENSES.md")
+        Body("Build: 0.1.0-preview (versionCode 1)\nApplication ID: dev.banatext.app (interim development identifier, not final)\nLicense: Apache-2.0\nSource: see repository README and LICENSES.md")
         Spacer24()
         Body("This preview contains no analytics, advertisements, subscriptions or in-app purchases, and no network access. " +
             "Core editing will run fully offline. Bundled fonts, when added, will ship their SIL OFL-1.1 license texts with the application.")
