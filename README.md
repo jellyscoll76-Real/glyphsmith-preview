@@ -2,88 +2,63 @@
 
 **An independent, open-source Android text-on-image editor.**
 
-> ⚠️ **Preview status.** Glyphsmith is in early development (Milestone 1). The
-> internal codename is temporary and no public name, package ID, logo or visual
-> identity has been finalized. The application ID used in builds so far
-> (`dev.glyphsmith.preview`) is an **interim development identifier**; changing
-> it later will require uninstalling this build and reinstalling the renamed
-> one. Nothing here should be published or used as a permanent identity yet.
+Glyphsmith is a clean-room Android application built from scratch. Its product-design goal is to recreate the familiar interaction model of Add Text-style editors—home background/style choices, a square editing canvas, a seven-slot command bar, a contextual horizontally scrolling tool rail, and direct text-object editing—without copying third-party source code, Smali, proprietary assets, fonts, or libraries.
 
-Glyphsmith recreates the *observable* editing experience of mainstream
-text-on-photo editors — inline text editing, a contextual property rail, rich
-typographic styling, non-destructive editing and offline operation — while being
-implemented independently from the ground up. It does **not** reproduce any
-proprietary source code, assets, trademarks, or branding of any third-party
-product.
+The current application ID is an interim development identifier: `dev.glyphsmith.preview`. It is not the final package name or brand identity.
 
-## What works today
+## Current implementation snapshot — 2026-12-09
 
-A **preview application shell** (not an editor yet) is implemented and demonstrated
-by this build:
+The first real editing slice is now implemented in source:
 
-- Original launcher (Home) with two clearly labeled preview paths and an
-  About/licenses screen.
-- Familiar seven-slot top bar (back, grid, undo, +, redo, style, export) drawn
-  with original icons. Back and **Grid (canvas overlay toggle)** are functional;
-  undo/redo are intentionally disabled; all other slots report themselves as
-  placeholders when tapped.
-- Dark editing workspace with the audited square, vertically centered canvas
-  (checkerboard transparent-background indicator, #505050 letterbox).
-- Empty-editor state (Add Layer / Background action strips) and a preview of
-  the horizontally scrolling 18-tool rail, selectable from the launcher.
-  Every tool in the preview is a placeholder and says so when tapped.
-- Correct measured layout ratios from the reference audit (`docs/M0-03`).
+- Home screen with solid background swatches, gradient presets, gallery import, autosaved-project access, style presets, settings, and About/licenses.
+- Square canvas with transparency checkerboard, letterbox, background color/gradient/photo, grid overlay, selectable text objects, and drag-to-position.
+- Seven-slot editor top bar with back, grid, undo, add layer, redo, styles, and export.
+- Eighteen horizontally scrolling tools: Style, Font, Format, Color, Stroke, Highlight, Background, Spacing, Position, 3D Rotate, 3D, Perspective, Bend, Shadow, Gradient, Texture, Opacity, and Erase.
+- Text entry/editing, duplicate/delete, system font families, bold/italic/underline/strike, alignment, size, color, opacity, stroke, highlight, background box, spacing, rotation, perspective presets, bend, extrusion depth, shadow, and gradient fill.
+- Offline document JSON storage, debounced local autosave, undo/redo snapshots for editing actions, grid-snapping preference, photo background import, and PNG export from the document renderer.
+- No analytics, advertisements, subscriptions, or `INTERNET` permission.
 
-Does **not** work yet: typing, selecting, any styling, saving/loading, export,
-layers, erase. See `docs/milestones/MILESTONE-1-VERIFICATION.md` for the real
-verification status and known gaps. Nothing here has been built or tested on a
-device yet — see that file.
+**Important verification status:** this source has not yet passed an Android Gradle build in CI and has not been installed or exercised on a physical device. The feature list above describes implemented source paths, not a verified APK. The next gate is GitHub Actions `:core:test` and `:app:assembleDebug`, then install and interaction checks on a real Android phone.
 
-Planned capabilities are tracked in `docs/M0-04-feature-matrix.md`. Milestone 0
-(research) is complete and preserved; Milestone 1 (foundation + CI) is in
-progress.
+## Known gaps (not hidden)
 
-## Repository layout
+- Erase is currently an object-removal action; freehand pixel-mask erasing is not implemented.
+- Texture currently routes to selecting a canvas background image; text/image texture fill is not implemented.
+- Shapes and stickers are represented by basic text glyphs/emoji; there is no full vector-shape or sticker library yet.
+- 3D rotation and perspective are lightweight transforms, not a full perspective mesh renderer.
+- Bend uses a simple curved text baseline; advanced wrap/warp controls are not implemented.
+- Font choices currently use Android system typefaces. There is no custom-font browser, font downloads, or bundled font collection.
+- Project storage currently keeps a single autosave document; named projects, multi-project browsing, import/export of editable project files, and style-library management remain future work.
+- No final visual-parity claim is made until side-by-side device captures are compared against the reference screens.
 
-```
-core/        Pure Kotlin/JVM module — document model, undo/redo, transforms,
-             serialisation. No Android dependencies; unit-tested in CI.
-app/         The Android application (Compose UI, editor shell).
-docs/        Design & research documentation, milestone verification reports.
-tools/       Analysis/measurement scripts used for the research phase.
-licenses/    Per-component license texts (fonts, assets).
-```
+## Clean-room boundary
 
-## Building
+Reference material is used only to understand observable layout, behavior, and product requirements. Glyphsmith uses independently written Kotlin/Compose code and independently created UI elements. Do not copy Add Text source code, decompiled classes, Smali, proprietary libraries, fonts, images, icons, or other protected assets into this repository. Any future third-party dependency or bundled font must have a compatible license and its notices must be retained.
 
-Prerequisites: JDK 17, Android SDK with platform `android-34` and build-tools,
-and network access to Maven Central on first build.
+The version-matched public decompilation previously inspected is **not** byte-identical to the exact APK uploaded by the user. It is only a separately sourced reference build. The original uploaded APK, when available, remains the authority for claims about that particular file. Neither reference archive is a code foundation for Glyphsmith.
+
+## Architecture
+
+- `core/` — pure Kotlin/JVM primitives and tests.
+- `app/` — Android application, Compose UI, document model, canvas renderer, local storage, and import/export.
+- `docs/` — reference audit, UI measurements, roadmap, licensing notes, and verification ledger.
+- `licenses/` — notices for third-party components and future bundled assets.
+
+The app is offline-first. Canvas rendering and project storage run locally on the device.
+
+## Build
+
+Prerequisites: JDK 17, Android SDK platform/build-tools matching the Gradle configuration, and network access to Google Maven/Maven Central on first build.
 
 ```sh
-./gradlew :core:test          # unit tests
-./gradlew :app:assembleDebug  # debug APK
+./gradlew :core:test
+./gradlew :app:assembleDebug
 ```
 
-On constrained machines, avoid building inside tmpfs; set `GRADLE_USER_HOME`
-onto persistent storage. See `docs/M0-09-build-and-ci.md`.
+The repository CI workflow runs the core JVM tests, assembles a universal debug APK, records its SHA-256 and signing-certificate fingerprint, and uploads the APK as a workflow artifact.
 
 ## Licensing
 
-Our code is licensed under **Apache-2.0** (see `LICENSE`). Third-party
-components and fonts are tracked in `LICENSES.md`; bundled fonts (when added)
-will carry their own SIL OFL-1.1 texts under `licenses/fonts/`.
+Project code is Apache-2.0 (see `LICENSE`). Third-party components and notices are tracked in `LICENSES.md`. No Add Text proprietary code or assets are included.
 
-Reference screenshots and the comparison PDF used during the research phase are
-**not** part of this repository. They contain third-party material used solely
-for interoperability analysis and are excluded by `.gitignore`.
-
-## Contributing & security
-
-See `CONTRIBUTING.md` and `SECURITY.md`.
-
-## Disclaimer
-
-"Glyphsmith" is an internal development codename. This project is not affiliated
-with, endorsed by, or derived from Add Text (`com.nand.addtext`) or its
-publisher. Any trademarks mentioned in design documents belong to their
-respective owners.
+Glyphsmith is not affiliated with or endorsed by Add Text (`com.nand.addtext`) or its publisher.

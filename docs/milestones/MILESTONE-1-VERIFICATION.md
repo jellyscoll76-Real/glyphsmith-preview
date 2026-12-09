@@ -56,14 +56,20 @@ This file is the honest ledger; update it only when the evidence exists.
 - [ ] Fresh-install launch check on device: PASS / FAIL / not performed
 - [ ] Update-over-installed-build check: PASS / FAIL / not performed (only possible with stable test key)
 
-## Known limitations (as of this commit)
+## Current limitations (updated 2026-12-09)
 
-- No editor functionality exists yet; the app is a preview placeholder and must not
-  be presented as a working editor.
-- The interim application ID is **not final**. Changing it later requires
-  uninstalling this build.
-- CI signing uses the ephemeral debug key until secrets are configured.
+- The first functional editor source slice is now present; it replaces the earlier
+  shell-only status described in the historical Phase 4 entry above.
+- The new app/editor source has **not yet been compiled by Android Gradle CI**.
+- No APK artifact from this editor implementation has been verified.
+- No fresh install, launch, export, or device interaction test has been performed.
+- The application ID dev.glyphsmith.preview is interim; changing it later requires
+  uninstalling this preview build.
+- CI signing remains ephemeral until stable test-key secrets are configured.
 - Release signing is intentionally unconfigured.
+
+See MILESTONE-2-IMPLEMENTATION.md for the current source feature list and explicit
+incomplete features.
 
 ## Update 2026-12-08: first CI run failed; root cause fixed
 
