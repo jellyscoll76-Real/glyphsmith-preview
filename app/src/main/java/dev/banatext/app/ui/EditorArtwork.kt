@@ -1,6 +1,9 @@
 package dev.banatext.app.ui
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.BitmapShader
+import android.util.LruCache
 import android.graphics.Canvas as NativeCanvas
 import android.graphics.Color as NativeColor
 import android.graphics.LinearGradient
@@ -10,6 +13,9 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
+import android.graphics.BlurMaskFilter
+import java.io.File
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import dev.banatext.app.model.EditorDocument
+import dev.banatext.app.model.MaskPoint
 import dev.banatext.app.model.TextLayer
 import kotlin.math.cos
 import kotlin.math.max
@@ -39,6 +46,11 @@ fun EditorArtwork(
     onMove: (String, Float, Float) -> Unit,
     onMoveStart: () -> Unit,
     onMoveEnd: () -> Unit,
+    showSelection: Boolean = true,
+    perspectiveSelection: Boolean = false,
+    eraseMode: Boolean = false,
+    onHandleAction: (String, String) -> Unit = { _, _ -> },
+    onErasePoints: (List<MaskPoint>) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val currentDocument by rememberUpdatedState(document)
@@ -47,30 +59,71 @@ fun EditorArtwork(
     val currentOnMove by rememberUpdatedState(onMove)
     val currentOnMoveStart by rememberUpdatedState(onMoveStart)
     val currentOnMoveEnd by rememberUpdatedState(onMoveEnd)
+    val currentShowSelection by rememberUpdatedState(showSelection)
+    val currentPerspectiveSelection by rememberUpdatedState(perspectiveSelection)
+    val currentEraseMode by rememberUpdatedState(eraseMode)
+    val currentOnHandleAction by rememberUpdatedState(onHandleAction)
+    val currentOnErasePoints by rememberUpdatedState(onErasePoints)
 
     Canvas(
         modifier = modifier.fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures { point ->
-                    currentOnSelect(hitTest(currentDocument, point.x, point.y, size.width.toFloat(), size.height.toFloat()))
+                    val selected = currentSelectedId
+                    val handleAction = if (selected != null && currentShowSelection && !currentEraseMode) {
+                        hitHandle(currentDocument, selected, point.x, point.y, size.width.toFloat(), size.height.toFloat(), currentPerspectiveSelection)
+                    } else null
+                    if (handleAction != null && selected != null) {
+                        currentOnHandleAction(handleAction, selected)
+                    } else {
+                        currentOnSelect(hitTest(currentDocument, point.x, point.y, size.width.toFloat(), size.height.toFloat()))
+                    }
                 }
             }
             .pointerInput(Unit) {
                 var draggingId: String? = null
+                val erasePoints = mutableListOf<MaskPoint>()
+                fun normalized(point: Offset): MaskPoint {
+                    val side = min(size.width, size.height)
+                    val left = (size.width - side) / 2f
+                    val top = (size.height - side) / 2f
+                    return MaskPoint(
+                        x = ((point.x - left) / side).coerceIn(0f, 1f),
+                        y = ((point.y - top) / side).coerceIn(0f, 1f),
+                    )
+                }
                 detectDragGestures(
                     onDragStart = { point ->
-                        draggingId = hitTest(currentDocument, point.x, point.y, size.width.toFloat(), size.height.toFloat()) ?: currentSelectedId
-                        if (draggingId != null) {
-                            currentOnSelect(draggingId)
-                            currentOnMoveStart()
+                        if (currentEraseMode) {
+                            erasePoints.clear()
+                            erasePoints += normalized(point)
+                        } else {
+                            draggingId = hitTest(currentDocument, point.x, point.y, size.width.toFloat(), size.height.toFloat()) ?: currentSelectedId
+                            draggingId?.let {
+                                currentOnSelect(it)
+                                currentOnMoveStart()
+                            }
                         }
                     },
                     onDrag = { change, drag ->
                         change.consume()
-                        draggingId?.let { currentOnMove(it, drag.x / size.width, drag.y / size.height) }
+                        if (currentEraseMode) {
+                            erasePoints += normalized(change.position)
+                        } else {
+                            draggingId?.let { currentOnMove(it, drag.x / size.width, drag.y / size.height) }
+                        }
                     },
-                    onDragEnd = { if (draggingId != null) currentOnMoveEnd(); draggingId = null },
-                    onDragCancel = { if (draggingId != null) currentOnMoveEnd(); draggingId = null },
+                    onDragEnd = {
+                        if (currentEraseMode && erasePoints.isNotEmpty()) currentOnErasePoints(erasePoints.toList())
+                        if (!currentEraseMode && draggingId != null) currentOnMoveEnd()
+                        draggingId = null
+                        erasePoints.clear()
+                    },
+                    onDragCancel = {
+                        if (!currentEraseMode && draggingId != null) currentOnMoveEnd()
+                        draggingId = null
+                        erasePoints.clear()
+                    },
                 )
             },
     ) {
@@ -101,7 +154,9 @@ fun EditorArtwork(
             }
             document.layers.forEach { layer ->
                 drawLayer(canvas, layer, document.width, document.height)
-                if (layer.id == selectedId) drawSelection(canvas, layer, document.width, document.height)
+                if (layer.id == selectedId && showSelection && !eraseMode) {
+                    drawSelection(canvas, layer, document.width, document.height, perspectiveSelection)
+                }
             }
             if (showGrid) drawGuides(canvas, document.width.toFloat(), document.height.toFloat())
             canvas.restoreToCount(checkpoint)
@@ -181,6 +236,22 @@ private fun fitRect(imageWidth: Int, imageHeight: Int, width: Int, height: Int):
     return RectF((width - w) / 2f, (height - h) / 2f, (width + w) / 2f, (height + h) / 2f)
 }
 
+private object TypefaceCache {
+    private val cache = LruCache<String, Typeface>(32)
+    fun get(path: String): Typeface? = synchronized(cache) {
+        cache.get(path) ?: runCatching { Typeface.createFromFile(path) }.getOrNull()?.also { cache.put(path, it) }
+    }
+}
+
+private object TextureBitmapCache {
+    private val cache = LruCache<String, Bitmap>(16 * 1024 * 1024)
+    fun get(path: String): Bitmap? = synchronized(cache) {
+        cache.get(path) ?: runCatching { BitmapFactory.decodeFile(path) }.getOrNull()?.also {
+            cache.put(path, it, (it.byteCount / 1024).coerceAtLeast(1))
+        }
+    }
+}
+
 private fun textPaint(layer: TextLayer): Paint {
     val typefaceStyle = when {
         layer.bold && layer.italic -> Typeface.BOLD_ITALIC
@@ -188,8 +259,9 @@ private fun textPaint(layer: TextLayer): Paint {
         layer.italic -> Typeface.ITALIC
         else -> Typeface.NORMAL
     }
+    val typeface = layer.fontPath?.let { path -> TypefaceCache.get(path) } ?: Typeface.create(layer.fontFamily, typefaceStyle)
     return Paint(Paint.ANTI_ALIAS_FLAG or Paint.SUBPIXEL_TEXT_FLAG).apply {
-        typeface = Typeface.create(layer.fontFamily, typefaceStyle)
+        this.typeface = typeface
         textSize = layer.fontSize
         textAlign = Paint.Align.CENTER
         color = layer.color
@@ -199,7 +271,27 @@ private fun textPaint(layer: TextLayer): Paint {
     }
 }
 
-private fun linesFor(layer: TextLayer): List<String> = layer.text.split('\n').ifEmpty { listOf("") }
+private fun linesFor(layer: TextLayer, paint: Paint? = null): List<String> {
+    val raw = layer.text.split('\n')
+    if (paint == null || layer.wrapWidth <= 1f) return raw.ifEmpty { listOf("") }
+    return buildList {
+        raw.forEach { paragraph ->
+            if (paragraph.isEmpty()) {
+                add("")
+            } else {
+                var line = ""
+                paragraph.split(Regex("\\s+")).forEach { word ->
+                    val candidate = if (line.isEmpty()) word else "$line $word"
+                    if (line.isNotEmpty() && paint.measureText(candidate) > layer.wrapWidth) {
+                        add(line)
+                        line = word
+                    } else line = candidate
+                }
+                add(line)
+            }
+        }
+    }.ifEmpty { listOf("") }
+}
 
 private fun measuredWidth(paint: Paint, text: String, spacing: Float): Float =
     (paint.measureText(text) + spacing * (text.length - 1).coerceAtLeast(0)).coerceAtLeast(1f)
@@ -255,7 +347,7 @@ private fun drawTrackedText(
 }
 
 private fun textBounds(layer: TextLayer, paint: Paint, width: Int, height: Int): RectF {
-    val lines = linesFor(layer)
+    val lines = linesFor(layer, fill)
     val textWidth = (lines.maxOfOrNull { measuredWidth(paint, it, layer.letterSpacing) } ?: 1f).coerceAtLeast(1f)
     val fm = paint.fontMetrics
     val lineHeight = fm.descent - fm.ascent + layer.lineSpacing
@@ -289,12 +381,13 @@ private fun drawTextLines(
 
 private fun drawLayer(canvas: NativeCanvas, layer: TextLayer, width: Int, height: Int) {
     val fill = textPaint(layer)
-    val lines = linesFor(layer)
+    val lines = linesFor(layer, fill)
     val metrics = fill.fontMetrics
     val lineHeight = metrics.descent - metrics.ascent + layer.lineSpacing
     val bounds = textBounds(layer, fill, width, height)
     val centreX = layer.x * width
     val centreY = layer.y * height
+    val layerCheckpoint = canvas.saveLayer(RectF(0f, 0f, width.toFloat(), height.toFloat()), null)
     val checkpoint = canvas.save()
 
     canvas.translate(centreX, centreY)
@@ -315,7 +408,7 @@ private fun drawLayer(canvas: NativeCanvas, layer: TextLayer, width: Int, height
     if (layer.depthEnabled && layer.depth > 0f) {
         val depthPaint = Paint(fill).apply {
             shader = null
-            color = layer.color
+            color = layer.depthColor
             alpha = (layer.opacity * (255f - layer.darken * 1.6f).coerceAtLeast(30f)).toInt()
             style = Paint.Style.FILL
         }
@@ -346,7 +439,7 @@ private fun drawLayer(canvas: NativeCanvas, layer: TextLayer, width: Int, height
         canvas.drawRoundRect(rect, layer.backgroundRadius, layer.backgroundRadius, paint)
     }
 
-    if (layer.highlightOpacity > 0f) {
+    if (layer.highlightEnabled && layer.highlightOpacity > 0f) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = layer.highlightColor
             alpha = (layer.highlightOpacity.coerceIn(0f, 1f) * 255).toInt()
@@ -375,14 +468,69 @@ private fun drawLayer(canvas: NativeCanvas, layer: TextLayer, width: Int, height
         }
         drawTextLines(canvas, layer, stroke, lines, lineHeight, metrics, width, height)
     }
-    if (layer.gradientEnabled) {
+    if (layer.textureUri != null) {
+        TextureBitmapCache.get(layer.textureUri)?.let { texture ->
+            fill.shader = BitmapShader(texture, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+        }
+    } else if (layer.gradientEnabled) {
         fill.shader = makeGradient(layer.gradientStart, layer.gradientEnd, layer.gradientAngle, width, height)
     }
     drawTextLines(canvas, layer, fill, lines, lineHeight, metrics, width, height)
     canvas.restoreToCount(checkpoint)
+
+    // Non-destructive erase history: the original text stays editable in the model;
+    // ordered strokes are applied to an isolated renderer layer at preview/export time.
+    layer.eraseStrokes.forEach { stroke ->
+        if (stroke.points.isEmpty()) return@forEach
+        val path = Path().apply {
+            val first = stroke.points.first()
+            moveTo(first.x * width, first.y * height)
+            stroke.points.drop(1).forEach { point -> lineTo(point.x * width, point.y * height) }
+        }
+        if (stroke.mode == "restore") {
+            val brushArea = Path()
+            val brushPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = stroke.width.coerceIn(1f, 300f)
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+            }
+            if (stroke.points.size == 1) {
+                val point = stroke.points.first()
+                brushArea.addCircle(point.x * width, point.y * height, stroke.width / 2f, Path.Direction.CW)
+            } else brushPaint.getFillPath(path, brushArea)
+            canvas.save()
+            canvas.clipPath(brushArea)
+            val restorePaint = textPaint(layer)
+            if (layer.textureUri != null) {
+                TextureBitmapCache.get(layer.textureUri)?.let { restorePaint.shader = BitmapShader(it, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT) }
+            } else if (layer.gradientEnabled) {
+                restorePaint.shader = makeGradient(layer.gradientStart, layer.gradientEnd, layer.gradientAngle, width, height)
+            }
+            drawTextLines(canvas, layer, restorePaint, lines, lineHeight, metrics, width, height)
+            canvas.restore()
+        } else {
+            val mask = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = stroke.width.coerceIn(1f, 300f)
+                strokeCap = Paint.Cap.ROUND
+                strokeJoin = Paint.Join.ROUND
+                alpha = (stroke.opacity.coerceIn(0f, 1f) * 255).toInt()
+                if (stroke.hardness < 1f) {
+                    maskFilter = BlurMaskFilter((1f - stroke.hardness) * stroke.width * 0.45f, BlurMaskFilter.Blur.NORMAL)
+                }
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT)
+            }
+            if (stroke.points.size == 1) {
+                val point = stroke.points.first()
+                canvas.drawCircle(point.x * width, point.y * height, stroke.width / 2f, mask)
+            } else canvas.drawPath(path, mask)
+        }
+    }
+    canvas.restoreToCount(layerCheckpoint)
 }
 
-private fun drawSelection(canvas: NativeCanvas, layer: TextLayer, width: Int, height: Int) {
+private fun drawSelection(canvas: NativeCanvas, layer: TextLayer, width: Int, height: Int, perspective: Boolean) {
     val bounds = textBounds(layer, textPaint(layer), width, height)
     val checkpoint = canvas.save()
     canvas.rotate(layer.rotation, layer.x * width, layer.y * height)
@@ -401,16 +549,54 @@ private fun drawSelection(canvas: NativeCanvas, layer: TextLayer, width: Int, he
     canvas.drawRect(box, border)
     val halfX = (box.left + box.right) / 2f
     val halfY = (box.top + box.bottom) / 2f
-    val points = listOf(
-        Offset(box.left, box.top), Offset(halfX, box.top), Offset(box.right, box.top),
-        Offset(box.left, halfY), Offset(box.right, halfY),
-        Offset(box.left, box.bottom), Offset(halfX, box.bottom), Offset(box.right, box.bottom),
-    )
+    val points = if (perspective) {
+        listOf(Offset(box.left, box.top), Offset(box.right, box.top), Offset(box.left, box.bottom), Offset(box.right, box.bottom))
+    } else {
+        listOf(
+            Offset(box.left, box.top), Offset(halfX, box.top), Offset(box.right, box.top),
+            Offset(box.left, halfY), Offset(box.right, halfY),
+            Offset(box.left, box.bottom), Offset(halfX, box.bottom), Offset(box.right, box.bottom),
+        )
+    }
     points.forEach { point ->
         canvas.drawCircle(point.x, point.y, 9f, handleFill)
         canvas.drawCircle(point.x, point.y, 9f, handleEdge)
     }
     canvas.restoreToCount(checkpoint)
+}
+
+private fun hitHandle(
+    document: EditorDocument,
+    selectedId: String,
+    viewX: Float,
+    viewY: Float,
+    viewWidth: Float,
+    viewHeight: Float,
+    perspective: Boolean,
+): String? {
+    val layer = document.layers.firstOrNull { it.id == selectedId } ?: return null
+    val side = min(viewWidth, viewHeight)
+    if (side <= 0f) return null
+    val left = (viewWidth - side) / 2f
+    val top = (viewHeight - side) / 2f
+    val x = (viewX - left) / side * document.width
+    val y = (viewY - top) / side * document.height
+    val bounds = textBounds(layer, textPaint(layer), document.width, document.height).apply { inset(-12f, -12f) }
+    val tolerance = (24f / side * document.width).coerceAtLeast(18f)
+    fun near(px: Float, py: Float) = kotlin.math.hypot(x - px, y - py) <= tolerance
+    if (perspective) return if (
+        near(bounds.left, bounds.top) || near(bounds.right, bounds.top) ||
+        near(bounds.left, bounds.bottom) || near(bounds.right, bounds.bottom)
+    ) "perspective" else null
+    return when {
+        near(bounds.left, bounds.top) -> "delete"
+        near(bounds.right, bounds.top) -> "rotate"
+        near(bounds.left, bounds.bottom) -> "edit"
+        near((bounds.left + bounds.right) / 2f - tolerance * 2f, bounds.bottom) -> "copy"
+        near((bounds.left + bounds.right) / 2f + tolerance * 2f, bounds.bottom) -> "scale"
+        near(bounds.right, bounds.bottom) -> "resize"
+        else -> null
+    }
 }
 
 private fun hitTest(

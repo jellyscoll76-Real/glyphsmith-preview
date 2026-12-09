@@ -127,6 +127,7 @@ fun HomeScreen(
     autosaveThumbnailPath: String?,
     projects: List<ProjectSummary>,
     recentImages: List<RecentMediaItem>,
+    savedImages: List<RecentMediaItem>,
     hasPhotoPermission: Boolean,
     darkMode: Boolean,
     onDarkModeChange: (Boolean) -> Unit,
@@ -137,6 +138,7 @@ fun HomeScreen(
     onGradient: (Int, Int) -> Unit,
     onGallery: () -> Unit,
     onRecentImageSelected: (Uri) -> Unit,
+    onSavedImageSelected: (Uri) -> Unit,
     onRequestPhotoPermission: () -> Unit,
     onSettings: () -> Unit,
     onAbout: () -> Unit,
@@ -210,6 +212,25 @@ fun HomeScreen(
                     Spacer(Modifier.width(8.dp))
                 }
                 NewProjectTile(onClick = onNewCanvas)
+            }
+        }
+
+        HomeSection(title = "Saved Images", titleColor = pageText, topPadding = 15.dp) {
+            HorizontalRail(verticalAlignment = Alignment.Top) {
+                if (savedImages.isEmpty()) {
+                    Box(
+                        Modifier.size(width = 104.dp, height = 112.dp).clip(RoundedCornerShape(7.dp))
+                            .border(1.dp, borderColor, RoundedCornerShape(7.dp)).background(cardBackground),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("No saved images", color = textSecondary, fontSize = 10.sp, textAlign = TextAlign.Center)
+                    }
+                } else {
+                    savedImages.forEach { item ->
+                        RecentImageTile(item = item, onClick = onSavedImageSelected)
+                        Spacer(Modifier.width(8.dp))
+                    }
+                }
             }
         }
 

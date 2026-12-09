@@ -1,5 +1,6 @@
 package dev.banatext.app.editor
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -9,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,10 +23,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -42,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -49,50 +49,56 @@ import androidx.compose.ui.unit.sp
 import dev.banatext.app.model.EditorDocument
 import dev.banatext.app.model.TextLayer
 import dev.banatext.app.ui.EditorArtwork
-import dev.banatext.app.ui.components.EditorMetrics
 import dev.banatext.app.ui.components.Glyph
 import dev.banatext.app.ui.components.GlyphIcon
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.UUID
 
-private fun decodeBackgroundBitmap(context: android.content.Context, uri: Uri): Bitmap? {
+private data class ToolSpec(val name: String, val glyph: Glyph)
+
+private val editorTools = listOf(
+    ToolSpec("Style", Glyph.STYLE), ToolSpec("Font", Glyph.FONT), ToolSpec("Format", Glyph.FORMAT),
+    ToolSpec("Color", Glyph.COLOR), ToolSpec("Stroke", Glyph.STROKE), ToolSpec("Highlight", Glyph.HIGHLIGHT),
+    ToolSpec("Background", Glyph.BACKGROUND), ToolSpec("Spacing", Glyph.SPACING), ToolSpec("Position", Glyph.POSITION),
+    ToolSpec("3D Rotate", Glyph.ROTATE3D), ToolSpec("3D", Glyph.DEPTH3D), ToolSpec("Perspective", Glyph.PERSPECTIVE),
+    ToolSpec("Bend", Glyph.BEND), ToolSpec("Shadow", Glyph.SHADOW), ToolSpec("Gradient", Glyph.GRADIENT),
+    ToolSpec("Texture", Glyph.TEXTURE), ToolSpec("Opacity", Glyph.OPACITY), ToolSpec("Erase", Glyph.ERASE),
+)
+
+private val chrome = Color(0xFF121212)
+private val base = Color(0xFF101010)
+private val panelSurface = Color(0xFF3E3E3E)
+private val ink = Color(0xFFF8F8F8)
+private val secondary = Color(0xFFBDBDBD)
+private val accent = Color(0xFF59C2FF)
+private val swatches = listOf(
+    0xFFFFFFFF.toInt(), 0xFF111111.toInt(), 0xFFE53935.toInt(), 0xFFE91E63.toInt(),
+    0xFF9C27B0.toInt(), 0xFF673AB7.toInt(), 0xFF3F51B5.toInt(), 0xFF2196F3.toInt(),
+    0xFF00BCD4.toInt(), 0xFF009688.toInt(), 0xFF4CAF50.toInt(), 0xFF8BC34A.toInt(),
+    0xFFFFEB3B.toInt(), 0xFFFF9800.toInt(), 0xFF795548.toInt(),
+)
+private val gradients = listOf(
+    0xFF202020.toInt() to 0xFFAAAAAA.toInt(), 0xFFEE5B75.toInt() to 0xFFFFD166.toInt(),
+    0xFF2F80ED.toInt() to 0xFF56CCF2.toInt(), 0xFF11998E.toInt() to 0xFF38EF7D.toInt(),
+    0xFF654EA3.toInt() to 0xFFEAAFC8.toInt(), 0xFF3A1C71.toInt() to 0xFFD76D77.toInt(),
+    0xFF00B4DB.toInt() to 0xFF0083B0.toInt(), 0xFFFC466B.toInt() to 0xFF3F5EFB.toInt(),
+    0xFFFF9966.toInt() to 0xFFFF5E62.toInt(), 0xFF7F00FF.toInt() to 0xFFE100FF.toInt(),
+    0xFF36D1DC.toInt() to 0xFF5B86E5.toInt(), 0xFFDA22FF.toInt() to 0xFF9733EE.toInt(),
+    0xFF00C9FF.toInt() to 0xFF92FE9D.toInt(), 0xFFF7971E.toInt() to 0xFFFFD200.toInt(),
+    0xFF4568DC.toInt() to 0xFFB06AB3.toInt(), 0xFFFC4A1A.toInt() to 0xFFF7B733.toInt(),
+)
+
+private fun decodeImage(context: Context, uri: Uri, maxSide: Int = 4096): Bitmap? {
     val resolver = context.contentResolver
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-    val largest = maxOf(bounds.outWidth, bounds.outHeight)
     var sample = 1
-    while (largest / sample > 4096) sample *= 2
-    val options = BitmapFactory.Options().apply { inSampleSize = sample }
-    return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+    while (maxOf(bounds.outWidth, bounds.outHeight) / sample > maxSide) sample *= 2
+    return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
 }
-
-private data class ToolSpec(val label: String, val glyph: Glyph)
-
-private val tools = listOf(
-    ToolSpec("Style", Glyph.STYLE), ToolSpec("Font", Glyph.FONT), ToolSpec("Format", Glyph.FORMAT),
-    ToolSpec("Color", Glyph.COLOR), ToolSpec("Stroke", Glyph.STROKE), ToolSpec("Highlight", Glyph.HIGHLIGHT),
-    ToolSpec("Background", Glyph.BACKGROUND), ToolSpec("Spacing", Glyph.SPACING),
-    ToolSpec("Position", Glyph.POSITION), ToolSpec("3D Rotate", Glyph.ROTATE3D),
-    ToolSpec("3D", Glyph.DEPTH3D), ToolSpec("Perspective", Glyph.PERSPECTIVE),
-    ToolSpec("Bend", Glyph.BEND), ToolSpec("Shadow", Glyph.SHADOW),
-    ToolSpec("Gradient", Glyph.GRADIENT), ToolSpec("Texture", Glyph.TEXTURE),
-    ToolSpec("Opacity", Glyph.OPACITY), ToolSpec("Erase", Glyph.ERASE),
-)
-
-private val ink = Color(0xFFF0F0F0)
-private val muted = Color(0xFFB8B8B8)
-private val chrome = Color(0xFF121212)
-private val panel = Color(0xFF3E3E3E)
-private val elevated = Color(0xFF242424)
-private val active = Color(0xFF59C2FF)
-private val swatches = listOf(
-    0xFFFFFFFF.toInt(), 0xFF111111.toInt(), 0xFFE53935.toInt(), 0xFFFF4081.toInt(),
-    0xFF9C27B0.toInt(), 0xFF673AB7.toInt(), 0xFF3F51B5.toInt(), 0xFF2196F3.toInt(),
-    0xFF00BCD4.toInt(), 0xFF009688.toInt(), 0xFF4CAF50.toInt(), 0xFFFFEB3B.toInt(),
-    0xFFFF9800.toInt(), 0xFF795548.toInt(),
-)
 
 @Composable
 fun EditorScreen(
@@ -102,322 +108,393 @@ fun EditorScreen(
     onPickImage: () -> Unit,
     onExport: () -> Unit,
     snapToGrid: Boolean,
+    onPickFont: (String) -> Unit = {},
+    onPickTexture: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var selectedId by remember(document.id) { mutableStateOf(document.layers.lastOrNull()?.id) }
-    var activeTool by remember { mutableStateOf("Font") }
+    var activeTool by remember(document.id) { mutableStateOf("Font") }
     var gridOn by remember { mutableStateOf(false) }
-    var showAddMenu by remember { mutableStateOf(false) }
-    var showTextDialog by remember { mutableStateOf(false) }
-    var draftText by remember { mutableStateOf("") }
-    var editingId by remember { mutableStateOf<String?>(null) }
+    var addStripExpanded by remember { mutableStateOf(false) }
+    var editingText by remember { mutableStateOf(false) }
+    var textDraft by remember { mutableStateOf("") }
+    var fontTab by remember { mutableStateOf("Standard") }
+    var fontQuery by remember { mutableStateOf("") }
+    var backgroundTab by remember { mutableStateOf("Color") }
+    var positionTab by remember { mutableStateOf("Move") }
+    var fontSizeZoom by remember { mutableStateOf(356f) }
+    var nudgeStep by remember { mutableStateOf(10f) }
+    var eraseMode by remember { mutableStateOf(false) }
+    var brushMode by remember { mutableStateOf("Eraser") }
+    var brushSize by remember { mutableStateOf(50f) }
+    var brushOpacity by remember { mutableStateOf(100f) }
+    var brushHardness by remember { mutableStateOf(50f) }
+    var showOriginal by remember { mutableStateOf(false) }
+    var backgroundBitmap by remember(document.backgroundImageUri) { mutableStateOf<Bitmap?>(null) }
     var undoStack by remember(document.id) { mutableStateOf(listOf(document)) }
     var redoStack by remember(document.id) { mutableStateOf(emptyList<EditorDocument>()) }
-    var dragStartDocument by remember(document.id) { mutableStateOf<EditorDocument?>(null) }
-    var backgroundBitmap by remember(document.backgroundImageUri) { mutableStateOf<Bitmap?>(null) }
+    var dragOrigin by remember(document.id) { mutableStateOf<EditorDocument?>(null) }
 
     LaunchedEffect(document.backgroundImageUri) {
         backgroundBitmap = withContext(Dispatchers.IO) {
-            runCatching {
-                document.backgroundImageUri?.let { value -> decodeBackgroundBitmap(context, Uri.parse(value)) }
-            }.getOrNull()
+            runCatching { document.backgroundImageUri?.let { decodeImage(context, Uri.parse(it)) } }.getOrNull()
         }
-    }
-
-    fun commit(next: EditorDocument) {
-        undoStack = (undoStack + document).takeLast(40)
-        redoStack = emptyList()
-        onDocumentChange(next.copy(updatedAt = System.currentTimeMillis()))
-    }
-
-    fun updateSelected(change: (TextLayer) -> TextLayer) {
-        val id = selectedId ?: return
-        commit(document.copy(layers = document.layers.map { if (it.id == id) change(it) else it }))
-    }
-
-    fun addText(text: String, style: TextLayer? = null) {
-        val layer = (style ?: TextLayer()).copy(
-            id = UUID.randomUUID().toString(),
-            text = text.ifBlank { "Your text" },
-            x = 0.5f,
-            y = 0.5f,
-        )
-        commit(document.copy(layers = document.layers + layer))
-        selectedId = layer.id
-        activeTool = "Font"
-    }
-
-    fun openEditor(layer: TextLayer?) {
-        editingId = layer?.id
-        draftText = layer?.text ?: ""
-        showTextDialog = true
     }
 
     val selected = document.layers.firstOrNull { it.id == selectedId }
 
-    Column(modifier = modifier.fillMaxSize().background(chrome)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(44.dp).background(chrome),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            TopSlot(Glyph.BACK, "Back") { onBack() }
-            TopSlot(Glyph.GRID, "Grid", if (gridOn) active else ink) { gridOn = !gridOn }
-            TopSlot(Glyph.UNDO, "Undo", if (undoStack.size > 1) ink else muted, undoStack.size > 1) {
-                if (undoStack.size > 1) {
-                    redoStack = redoStack + document
-                    val previous = undoStack.last()
-                    undoStack = undoStack.dropLast(1)
-                    onDocumentChange(previous)
-                    selectedId = previous.layers.lastOrNull()?.id
-                }
-            }
-            TopSlot(Glyph.ADD, "Add layer") { showAddMenu = true }
-            TopSlot(Glyph.REDO, "Redo", if (redoStack.isNotEmpty()) ink else muted, redoStack.isNotEmpty()) {
-                redoStack.lastOrNull()?.let { next ->
-                    undoStack = (undoStack + document).takeLast(40)
-                    redoStack = redoStack.dropLast(1)
-                    onDocumentChange(next)
-                    selectedId = next.layers.lastOrNull()?.id
-                }
-            }
-            TopSlot(Glyph.STYLE_DIAMOND, "Styles") {
-                selected?.let { layer -> updateSelected { it.copy(gradientEnabled = !it.gradientEnabled) } }
-            }
-            TopSlot(Glyph.EXPORT, "Export") { onExport() }
+    fun commit(next: EditorDocument, recordUndo: Boolean = true) {
+        if (recordUndo && next != document) undoStack = (undoStack + document).takeLast(50)
+        if (recordUndo) redoStack = emptyList()
+        onDocumentChange(next.copy(updatedAt = System.currentTimeMillis()))
+    }
+
+    fun updateLayer(change: (TextLayer) -> TextLayer) {
+        val id = selectedId ?: return
+        commit(document.copy(layers = document.layers.map { if (it.id == id) change(it) else it }))
+    }
+
+    fun addText(text: String = "Your text", preset: TextLayer? = null) {
+        val layer = (preset ?: TextLayer()).copy(id = UUID.randomUUID().toString(), text = text.ifBlank { "Your text" })
+        commit(document.copy(layers = document.layers + layer))
+        selectedId = layer.id
+        activeTool = "Font"
+        addStripExpanded = false
+        textDraft = layer.text
+    }
+
+    fun applyTextEdit() {
+        val id = selectedId
+        if (id == null) addText(textDraft)
+        else updateLayer { it.copy(text = textDraft) }
+        editingText = false
+    }
+
+    fun undo() {
+        if (undoStack.size > 1) {
+            redoStack = redoStack + document
+            val prev = undoStack.last()
+            undoStack = undoStack.dropLast(1)
+            onDocumentChange(prev)
+            selectedId = prev.layers.lastOrNull()?.id
+        }
+    }
+
+    fun redo() {
+        val next = redoStack.lastOrNull() ?: return
+        undoStack = (undoStack + document).takeLast(50)
+        redoStack = redoStack.dropLast(1)
+        onDocumentChange(next)
+        selectedId = next.layers.lastOrNull()?.id
+    }
+
+    fun deleteSelected() {
+        val id = selectedId ?: return
+        commit(document.copy(layers = document.layers.filterNot { it.id == id }))
+        selectedId = document.layers.firstOrNull { it.id != id }?.id
+        activeTool = "Font"
+    }
+
+    fun duplicateSelected() {
+        val layer = selected ?: return
+        val copy = layer.copy(
+            id = UUID.randomUUID().toString(),
+            x = (layer.x + 0.035f).coerceAtMost(0.95f),
+            y = (layer.y + 0.035f).coerceAtMost(0.95f),
+        )
+        commit(document.copy(layers = document.layers + copy))
+        selectedId = copy.id
+    }
+
+    val isSelected = selected != null
+    val isEraseWorkspace = eraseMode || (isSelected && activeTool == "Erase")
+    val isPerspective = isSelected && activeTool == "Perspective"
+
+    Column(modifier.fillMaxSize().background(chrome)) {
+        if (isEraseWorkspace) {
+            EraseTopBar(
+                onCancel = { eraseMode = false; activeTool = "Font" },
+                onUndo = ::undo,
+                onRedo = ::redo,
+                onApply = { eraseMode = false; activeTool = "Opacity" },
+                undoEnabled = undoStack.size > 1,
+                redoEnabled = redoStack.isNotEmpty(),
+            )
+        } else {
+            EditorTopBar(
+                gridOn = gridOn,
+                canUndo = undoStack.size > 1,
+                canRedo = redoStack.isNotEmpty(),
+                onBack = onBack,
+                onGrid = { gridOn = !gridOn },
+                onUndo = ::undo,
+                onAdd = { addStripExpanded = !addStripExpanded },
+                onRedo = ::redo,
+                onStyles = { activeTool = if (isSelected) "Style" else "Font" },
+                onExport = onExport,
+            )
         }
 
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().weight(1f).background(Color(EditorMetrics.letterboxDark)),
-            contentAlignment = Alignment.Center,
-        ) {
-            val side = minOf(maxWidth, maxHeight)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth().background(Color(0xFF505050)), contentAlignment = Alignment.Center) {
             EditorArtwork(
                 document = document,
                 selectedId = selectedId,
                 showGrid = gridOn,
                 backgroundBitmap = backgroundBitmap,
-                onSelect = { selectedId = it },
+                showSelection = isSelected && !isEraseWorkspace,
+                perspectiveSelection = isPerspective,
+                onSelect = { id -> selectedId = id; if (id != null) activeTool = "Font" },
                 onMove = { id, dx, dy ->
                     val moved = document.layers.map { layer ->
                         if (layer.id == id) {
-                            var x = (layer.x + dx).coerceIn(0.04f, 0.96f)
-                            var y = (layer.y + dy).coerceIn(0.04f, 0.96f)
-                            if (snapToGrid) {
+                            var x = (layer.x + dx).coerceIn(0.02f, 0.98f)
+                            var y = (layer.y + dy).coerceIn(0.02f, 0.98f)
+                            if (snapToGrid || gridOn) {
                                 x = (x * 8f).toInt() / 8f
                                 y = (y * 8f).toInt() / 8f
                             }
                             layer.copy(x = x, y = y)
                         } else layer
                     }
-                    onDocumentChange(document.copy(layers = moved))
+                    commit(document.copy(layers = moved), recordUndo = false)
                 },
-                onMoveStart = { dragStartDocument = document },
+                onMoveStart = { dragOrigin = document },
                 onMoveEnd = {
-                    dragStartDocument?.let { origin ->
+                    dragOrigin?.let { origin ->
                         if (origin != document) {
-                            undoStack = (undoStack + origin).takeLast(40)
+                            undoStack = (undoStack + origin).takeLast(50)
                             redoStack = emptyList()
                         }
                     }
-                    dragStartDocument = null
+                    dragOrigin = null
                 },
-                modifier = Modifier.size(side),
+                onHandleAction = { action, id ->
+                    selectedId = id
+                    when (action) {
+                        "delete" -> deleteSelected()
+                        "edit" -> { textDraft = selected?.text.orEmpty(); editingText = true }
+                        "copy" -> duplicateSelected()
+                        "rotate" -> updateLayer { it.copy(rotation = it.rotation + 5f) }
+                        "scale" -> updateLayer { it.copy(fontSize = (it.fontSize * 1.08f).coerceAtMost(420f)) }
+                        "resize" -> updateLayer { it.copy(wrapWidth = (it.wrapWidth * 1.08f).coerceAtMost(1080f)) }
+                    }
+                },
+                onErasePoints = { points ->
+                    if (selectedId != null && points.isNotEmpty()) {
+                        updateLayer {
+                            it.copy(
+                                eraseStrokes = it.eraseStrokes + dev.banatext.app.model.EraseStroke(
+                                    points = points,
+                                    width = brushSize,
+                                    opacity = brushOpacity / 100f,
+                                    hardness = brushHardness / 100f,
+                                    mode = if (brushMode == "Eraser") "erase" else "restore",
+                                ),
+                            )
+                        }
+                    }
+                },
+                eraseMode = isEraseWorkspace,
+                modifier = Modifier.fillMaxSize(),
             )
         }
 
-        if (selected == null) {
-            EmptyEditorActions(
-                onAddText = { openEditor(null) },
+        if (isEraseWorkspace) {
+            ErasePanel(
+                brushMode = brushMode,
+                brushSize = brushSize,
+                brushOpacity = brushOpacity,
+                brushHardness = brushHardness,
+                showOriginal = showOriginal,
+                onModeChange = { brushMode = it },
+                onSize = { brushSize = it },
+                onOpacity = { brushOpacity = it },
+                onHardness = { brushHardness = it },
+                onOriginal = { showOriginal = !showOriginal },
+            )
+        } else if (!isSelected) {
+            EmptyStatePanel(
+                addExpanded = addStripExpanded,
+                editing = editingText,
+                text = textDraft,
+                onTextChange = { textDraft = it },
+                onAddText = { if (editingText) applyTextEdit() else { textDraft = ""; editingText = true; addStripExpanded = true } },
                 onPhoto = onPickImage,
                 onShape = { addText("●", TextLayer(fontSize = 260f)) },
-                onSticker = { addText("⭐", TextLayer(fontSize = 220f)) },
+                onSticker = { addText("★", TextLayer(fontSize = 220f)) },
                 onStyle = { addText("Your text", TextLayer(gradientEnabled = true)) },
-                onBackground = { color -> commit(document.copy(backgroundColor = color, gradientEnabled = false, backgroundImageUri = null)) },
-                onGradient = { start, end -> commit(document.copy(gradientEnabled = true, gradientStart = start, gradientEnd = end, backgroundImageUri = null)) },
+                onBackgroundAction = { action ->
+                    when (action) {
+                        "Replace" -> onPickImage()
+                        "Square Fit" -> commit(document.copy(width = 1080, height = 1080))
+                        "Flip/Rotate" -> commit(document.copy(backgroundImageUri = document.backgroundImageUri))
+                        else -> { /* crop/effects/resize panels are implemented in later image tools */ }
+                    }
+                },
+                onToggleAdd = { addStripExpanded = !addStripExpanded },
+                onCancelText = { editingText = false },
+                onSolidBackground = { color -> commit(document.copy(backgroundColor = color, gradientEnabled = false, backgroundImageUri = null)) },
+                onGradientBackground = { a, b -> commit(document.copy(gradientEnabled = true, gradientStart = a, gradientEnd = b, backgroundImageUri = null)) },
             )
         } else {
-            Column(Modifier.fillMaxWidth().background(chrome)) {
-                SelectionActions(
-                    onEdit = { openEditor(selected) },
-                    onDuplicate = {
-                        val copy = selected.copy(id = UUID.randomUUID().toString(), x = (selected.x + 0.035f).coerceAtMost(0.95f), y = (selected.y + 0.035f).coerceAtMost(0.95f))
-                        commit(document.copy(layers = document.layers + copy))
-                        selectedId = copy.id
-                    },
-                    onDelete = {
-                        commit(document.copy(layers = document.layers.filterNot { it.id == selected.id }))
-                        selectedId = null
-                    },
-                )
-                ToolRail(activeTool = activeTool, onSelect = { activeTool = it })
-                ToolPanel(
-                    tool = activeTool,
-                    layer = selected,
-                    onChange = { updateSelected(it) },
-                    onEditText = { openEditor(selected) },
-                    onPickImage = onPickImage,
-                    onDelete = {
-                        commit(document.copy(layers = document.layers.filterNot { it.id == selected.id }))
-                        selectedId = null
-                    },
-                )
+            if (editingText) {
+                InlineTextEditor(value = textDraft, onValueChange = { textDraft = it }, onApply = ::applyTextEdit, onCancel = { editingText = false })
             }
+            ToolPanel(
+                tool = activeTool,
+                layer = selected!!,
+                fontTab = fontTab,
+                fontQuery = fontQuery,
+                backgroundTab = backgroundTab,
+                positionTab = positionTab,
+                onFontTab = { fontTab = it },
+                onFontQuery = { fontQuery = it },
+                onBackgroundTab = { backgroundTab = it },
+                onPositionTab = { positionTab = it },
+                onChange = ::updateLayer,
+                onEditText = { textDraft = selected.text; editingText = true },
+                onImportFont = onPickFont,
+                onPickTexture = onPickTexture,
+                onErase = { eraseMode = true },
+                onReset = { activeTool = "Font" },
+            )
+            ToolRail(
+                activeTool = activeTool,
+                onSelect = { tool -> activeTool = tool; if (tool == "Erase") eraseMode = true },
+            )
         }
     }
-
-    if (showAddMenu) {
-        AlertDialog(
-            onDismissRequest = { showAddMenu = false },
-            title = { Text("Add layer", color = ink) },
-            text = {
-                Column {
-                    DialogAction("Add Text") { showAddMenu = false; openEditor(null) }
-                    DialogAction("Photo") { showAddMenu = false; onPickImage() }
-                    DialogAction("Shape") { showAddMenu = false; addText("●", TextLayer(fontSize = 260f)) }
-                    DialogAction("Sticker / Emoji") { showAddMenu = false; addText("⭐", TextLayer(fontSize = 220f)) }
-                    DialogAction("Style preset") { showAddMenu = false; addText("Your text", TextLayer(gradientEnabled = true)) }
-                }
-            },
-            confirmButton = { TextButton(onClick = { showAddMenu = false }) { Text("Close") } },
-            containerColor = elevated,
-        )
-    }
-
-    if (showTextDialog) {
-        AlertDialog(
-            onDismissRequest = { showTextDialog = false },
-            title = { Text(if (editingId == null) "Add Text" else "Edit Text", color = ink) },
-            text = {
-                OutlinedTextField(
-                    value = draftText,
-                    onValueChange = { draftText = it },
-                    label = { Text("Text") },
-                    minLines = 2,
-                    maxLines = 5,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    val existing = editingId?.let { id -> document.layers.firstOrNull { it.id == id } }
-                    if (existing == null) addText(draftText)
-                    else {
-                        commit(document.copy(layers = document.layers.map { if (it.id == existing.id) it.copy(text = draftText) else it }))
-                        selectedId = existing.id
-                    }
-                    showTextDialog = false
-                }) { Text("Apply") }
-            },
-            dismissButton = { TextButton(onClick = { showTextDialog = false }) { Text("Cancel") } },
-            containerColor = elevated,
-        )
-    }
 }
 
 @Composable
-private fun TopSlot(glyph: Glyph, description: String, tint: Color = ink, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(
-        Modifier.width(50.dp).height(44.dp).clickable(enabled = enabled, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        GlyphIcon(glyph, 22.dp, tint, disabled = !enabled)
-    }
-}
-
-@Composable
-private fun DialogAction(label: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Text(label, modifier = Modifier.fillMaxWidth(), color = ink)
-    }
-}
-
-@Composable
-private fun EmptyEditorActions(
-    onAddText: () -> Unit,
-    onPhoto: () -> Unit,
-    onShape: () -> Unit,
-    onSticker: () -> Unit,
-    onStyle: () -> Unit,
-    onBackground: (Int) -> Unit,
-    onGradient: (Int, Int) -> Unit,
+private fun EditorTopBar(
+    gridOn: Boolean,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    onBack: () -> Unit,
+    onGrid: () -> Unit,
+    onUndo: () -> Unit,
+    onAdd: () -> Unit,
+    onRedo: () -> Unit,
+    onStyles: () -> Unit,
+    onExport: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxWidth().background(chrome).padding(horizontal = 14.dp, vertical = 9.dp),
-    ) {
-        Text("Add Layer", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp)) {
-            ActionPill("Add Text", true, onAddText)
-            ActionPill("Photo", false, onPhoto)
-            ActionPill("Shape", false, onShape)
-            ActionPill("Sticker", false, onSticker)
-            ActionPill("Style", false, onStyle)
-        }
-        Spacer(Modifier.height(9.dp))
-        Text("Background", color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.padding(end = 8.dp).size(34.dp).clip(RoundedCornerShape(5.dp)).background(Color(0xFF888888))
-                    .clickable { onBackground(android.graphics.Color.TRANSPARENT) }
-                    .border(1.dp, Color.White, RoundedCornerShape(5.dp)),
-                contentAlignment = Alignment.Center,
-            ) { Text("◫", color = ink, fontSize = 16.sp) }
-            swatches.forEach { swatch ->
-                Box(
-                    Modifier.padding(end = 8.dp).size(34.dp).clip(CircleShape).background(Color(swatch))
-                        .border(1.dp, Color(0xFF777777), CircleShape).clickable { onBackground(swatch) },
-                )
-            }
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            listOf(
-                0xFF202020.toInt() to 0xFFAAAAAA.toInt(),
-                0xFFEE5B75.toInt() to 0xFFFFD166.toInt(),
-                0xFF2F80ED.toInt() to 0xFF56CCF2.toInt(),
-                0xFF11998E.toInt() to 0xFF38EF7D.toInt(),
-                0xFF654EA3.toInt() to 0xFFEAAFC8.toInt(),
-            ).forEach { (start, end) ->
-                Box(
-                    Modifier.padding(end = 8.dp).size(width = 52.dp, height = 28.dp).clip(RoundedCornerShape(5.dp))
-                        .background(Color(start)).clickable { onGradient(start, end) },
-                    contentAlignment = Alignment.Center,
-                ) { Text("◒", color = Color(end), fontSize = 18.sp) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SelectionActions(onEdit: () -> Unit, onDuplicate: () -> Unit, onDelete: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().height(34.dp).background(Color(0xFF181818)).padding(horizontal = 12.dp),
-        horizontalArrangement = Arrangement.End,
+        Modifier.fillMaxWidth().height(44.dp).background(chrome),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TextButton(onClick = onEdit) { Text("Edit", color = active, fontSize = 12.sp) }
-        TextButton(onClick = onDuplicate) { Text("Copy", color = muted, fontSize = 12.sp) }
-        TextButton(onClick = onDelete) { Text("Delete", color = Color(0xFFFF7777), fontSize = 12.sp) }
+        TopBarSlot(Glyph.BACK, "Back", onBack)
+        TopBarSlot(Glyph.GRID, "Grid", onGrid, if (gridOn) accent else ink)
+        TopBarSlot(Glyph.UNDO, "Undo", onUndo, if (canUndo) ink else secondary, canUndo)
+        TopBarSlot(Glyph.ADD, "Add", onAdd)
+        TopBarSlot(Glyph.REDO, "Redo", onRedo, if (canRedo) ink else secondary, canRedo)
+        TopBarSlot(Glyph.STYLE_DIAMOND, "Style", onStyles)
+        TopBarSlot(Glyph.EXPORT, "Export", onExport)
+    }
+}
+
+@Composable
+private fun EraseTopBar(
+    onCancel: () -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onApply: () -> Unit,
+    undoEnabled: Boolean,
+    redoEnabled: Boolean,
+) {
+    Row(Modifier.fillMaxWidth().height(44.dp).background(chrome), verticalAlignment = Alignment.CenterVertically) {
+        TopBarSlot(Glyph.BACK, "Cancel", onCancel)
+        TopBarSlot(Glyph.UNDO, "Undo", onUndo, if (undoEnabled) ink else secondary, undoEnabled)
+        TopBarSlot(Glyph.REDO, "Redo", onRedo, if (redoEnabled) ink else secondary, redoEnabled)
+        TopBarSlot(Glyph.EXPORT, "Apply", onApply, accent)
+    }
+}
+
+@Composable
+private fun TopBarSlot(glyph: Glyph, label: String, onClick: () -> Unit, tint: Color = ink, enabled: Boolean = true) {
+    Box(Modifier.width(51.dp).height(44.dp).clickable(enabled = enabled, onClick = onClick), contentAlignment = Alignment.Center) {
+        GlyphIcon(glyph, 23.dp, tint, disabled = !enabled)
     }
 }
 
 @Composable
 private fun ToolRail(activeTool: String, onSelect: (String) -> Unit) {
+    val scroll = rememberScrollState()
+    LaunchedEffect(activeTool) {
+        val index = editorTools.indexOfFirst { it.name == activeTool }.coerceAtLeast(0)
+        scroll.animateScrollTo((index * 36).coerceAtLeast(0))
+    }
     Row(
-        Modifier.fillMaxWidth().height(62.dp).background(Color(0xFF101010))
-            .horizontalScroll(rememberScrollState()).padding(horizontal = 2.dp),
+        Modifier.fillMaxWidth().height(43.dp).background(base).horizontalScroll(scroll),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        tools.forEach { tool ->
-            val isActive = tool.label == activeTool
+        editorTools.forEach { tool ->
+            val activeToolItem = tool.name == activeTool
             Column(
-                Modifier.width(36.dp).height(60.dp).clickable { onSelect(tool.label) }.padding(top = 4.dp),
+                Modifier.width(36.dp).height(43.dp).clickable { onSelect(tool.name) },
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                GlyphIcon(tool.glyph, 21.dp, if (isActive) active else Color(0xFFE2E2E2))
-                Spacer(Modifier.height(3.dp))
-                Text(tool.label, color = if (isActive) active else muted, fontSize = 9.sp, maxLines = 1, textAlign = TextAlign.Center)
+                GlyphIcon(tool.glyph, 21.dp, if (activeToolItem) accent else ink)
+                Text(tool.name, color = if (activeToolItem) accent else secondary, fontSize = 8.sp, maxLines = 1, textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyStatePanel(
+    addExpanded: Boolean,
+    editing: Boolean,
+    text: String,
+    onTextChange: (String) -> Unit,
+    onAddText: () -> Unit,
+    onPhoto: () -> Unit,
+    onShape: () -> Unit,
+    onSticker: () -> Unit,
+    onStyle: () -> Unit,
+    onBackgroundAction: (String) -> Unit,
+    onToggleAdd: () -> Unit,
+    onCancelText: () -> Unit,
+    onSolidBackground: (Int) -> Unit,
+    onGradientBackground: (Int, Int) -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().background(chrome).padding(horizontal = 10.dp, vertical = 5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle("Add Layer")
+            Spacer(Modifier.weight(1f))
+            Text("⌄", color = secondary, modifier = Modifier.clickable(onClick = onToggleAdd).padding(horizontal = 8.dp))
+        }
+        if (editing) {
+            InlineTextEditor(value = text, onValueChange = onTextChange, onApply = onAddText, onCancel = onCancelText)
+        } else {
+            HorizontalButtons {
+                ActionButton("Add Text", true, onAddText)
+                ActionButton("Photo", false, onPhoto)
+                ActionButton("Shape", false, onShape)
+                ActionButton("Sticker", false, onSticker)
+                ActionButton("Style", false, onStyle)
+            }
+        }
+        if (addExpanded || !editing) {
+            SectionTitle("Background")
+            HorizontalButtons {
+                listOf("Replace", "Effects", "Crop", "Resize", "Flip/Rotate", "Square Fit").forEach { action ->
+                    ActionButton(action, false) { onBackgroundAction(action) }
+                }
+            }
+            Text("Canvas colours", color = secondary, fontSize = 10.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.padding(end = 6.dp).size(29.dp).clip(CircleShape).background(Color(0xFF666666)).clickable { onSolidBackground(android.graphics.Color.TRANSPARENT) }, contentAlignment = Alignment.Center) {
+                    Text("⊘", color = ink, fontSize = 15.sp)
+                }
+                listOf(0xFFFFFFFF.toInt(), 0xFF111111.toInt(), 0xFFE53935.toInt(), 0xFFE91E63.toInt(), 0xFF9C27B0.toInt(), 0xFF673AB7.toInt(), 0xFF2196F3.toInt(), 0xFF00BCD4.toInt(), 0xFF4CAF50.toInt()).forEach { argb ->
+                    Box(Modifier.padding(end = 6.dp).size(29.dp).clip(CircleShape).background(Color(argb)).border(1.dp, Color(0xFF777777), CircleShape).clickable { onSolidBackground(argb) })
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+                gradients.forEach { (a, b) -> GradientTile(a, b) { onGradientBackground(a, b) } }
             }
         }
     }
@@ -427,226 +504,421 @@ private fun ToolRail(activeTool: String, onSelect: (String) -> Unit) {
 private fun ToolPanel(
     tool: String,
     layer: TextLayer,
+    fontTab: String,
+    fontQuery: String,
+    backgroundTab: String,
+    positionTab: String,
+    onFontTab: (String) -> Unit,
+    onFontQuery: (String) -> Unit,
+    onBackgroundTab: (String) -> Unit,
+    onPositionTab: (String) -> Unit,
     onChange: ((TextLayer) -> TextLayer) -> Unit,
     onEditText: () -> Unit,
-    onPickImage: () -> Unit,
-    onDelete: () -> Unit,
+    onImportFont: (String) -> Unit,
+    onPickTexture: (String) -> Unit,
+    onErase: () -> Unit,
+    onReset: () -> Unit,
 ) {
-    Column(
-        Modifier.fillMaxWidth().heightIn(min = 104.dp, max = 174.dp).background(panel)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 7.dp),
-    ) {
+    Column(Modifier.fillMaxWidth().background(panelSurface).heightIn(min = 88.dp, max = 155.dp).verticalScroll(rememberScrollState()).padding(horizontal = 9.dp, vertical = 5.dp)) {
         when (tool) {
-            "Style" -> {
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
-                    listOf("Original", "Shadow", "Stroke", "Gradient", "3D").forEach { preset ->
-                        ActionPill(preset, preset == "Original", {
-                            onChange { old ->
-                                when (preset) {
-                                    "Shadow" -> old.copy(shadowOpacity = 0.85f, shadowBlur = 25f, shadowX = 12f, shadowY = 14f)
-                                    "Stroke" -> old.copy(strokeWidth = 9f, strokeColor = android.graphics.Color.BLACK)
-                                    "Gradient" -> old.copy(gradientEnabled = true)
-                                    "3D" -> old.copy(depthEnabled = true, depth = 22f)
-                                    else -> TextLayer(id = old.id, text = old.text)
-                                }
-                            }
-                        })
-                    }
-                }
-            }
-            "Font" -> {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onEditText) { Text("Edit text", color = active) }
-                    listOf("sans-serif", "serif", "monospace", "cursive").forEach { family ->
-                        TextButton(onClick = { onChange { it.copy(fontFamily = family) } }) {
-                            Text(when (family) { "sans-serif" -> "Sans"; "serif" -> "Serif"; "monospace" -> "Mono"; else -> "Script" },
-                                color = if (layer.fontFamily == family) active else muted, fontSize = 12.sp)
-                        }
-                    }
-                }
-                SliderControl("Text Size", layer.fontSize, 18f..360f, " px") { value -> onChange { it.copy(fontSize = value) } }
-            }
-            "Format" -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    TogglePill("B", layer.bold) { onChange { it.copy(bold = !it.bold) } }
-                    TogglePill("I", layer.italic) { onChange { it.copy(italic = !it.italic) } }
-                    TogglePill("U", layer.underline) { onChange { it.copy(underline = !it.underline) } }
-                    TogglePill("S", layer.strike) { onChange { it.copy(strike = !it.strike) } }
-                    Spacer(Modifier.width(8.dp))
-                    listOf("left", "center", "right").forEach { align ->
-                        TogglePill(align.replaceFirstChar { it.uppercase() }, layer.alignment == align) {
-                            onChange { it.copy(alignment = align) }
-                        }
-                    }
-                }
-                SliderControl("Text Size", layer.fontSize, 18f..360f, " px") { value -> onChange { it.copy(fontSize = value) } }
-            }
-            "Color" -> {
-                Text("Text color", color = ink, fontSize = 12.sp)
-                SwatchRow(layer.color) { color -> onChange { it.copy(color = color, gradientEnabled = false) } }
-                SliderControl("Opacity", layer.opacity, 0f..1f, "%", true) { value -> onChange { it.copy(opacity = value) } }
-            }
-            "Stroke" -> {
-                SliderControl("Stroke width", layer.strokeWidth, 0f..30f, " px") { value -> onChange { it.copy(strokeWidth = value) } }
-                Text("Outline color", color = ink, fontSize = 12.sp)
-                SwatchRow(layer.strokeColor) { color -> onChange { it.copy(strokeColor = color) } }
-            }
-            "Highlight" -> {
-                SliderControl("Highlight opacity", layer.highlightOpacity, 0f..1f, "%", true) { value -> onChange { it.copy(highlightOpacity = value) } }
-                SwatchRow(layer.highlightColor.takeIf { it != android.graphics.Color.TRANSPARENT } ?: 0xFFFFFF00.toInt()) { color ->
-                    onChange { it.copy(highlightColor = color) }
-                }
-            }
-            "Background" -> {
-                SliderControl("Round corner", layer.backgroundRadius, 0f..80f, " px") { value -> onChange { it.copy(backgroundRadius = value) } }
-                SliderControl("Padding", layer.backgroundPadding, 0f..90f, " px") { value -> onChange { it.copy(backgroundPadding = value) } }
-                SliderControl("Opacity", layer.backgroundOpacity, 0f..1f, "%", true) { value -> onChange { it.copy(backgroundOpacity = value) } }
-                SwatchRow(layer.backgroundColor.takeIf { it != android.graphics.Color.TRANSPARENT } ?: 0xFF202020.toInt()) { color ->
-                    onChange { it.copy(backgroundColor = color, backgroundOpacity = 1f) }
-                }
-            }
-            "Spacing" -> {
-                SliderControl("Letter spacing", layer.letterSpacing, -8f..30f, " px") { value -> onChange { it.copy(letterSpacing = value) } }
-                SliderControl("Line spacing", layer.lineSpacing, -40f..100f, " px") { value -> onChange { it.copy(lineSpacing = value) } }
-            }
-            "Position" -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    listOf("L" to 0.12f, "H" to 0.5f, "R" to 0.88f).forEach { (label, x) ->
-                        ActionPill(label, false) { onChange { it.copy(x = x) } }
-                    }
-                    listOf("T" to 0.12f, "C" to 0.5f, "B" to 0.88f).forEach { (label, y) ->
-                        ActionPill(label, false) { onChange { it.copy(y = y) } }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    ActionPill("←") { onChange { it.copy(x = (it.x - 0.01f).coerceAtLeast(0f)) } }
-                    ActionPill("→") { onChange { it.copy(x = (it.x + 0.01f).coerceAtMost(1f)) } }
-                    ActionPill("↑") { onChange { it.copy(y = (it.y - 0.01f).coerceAtLeast(0f)) } }
-                    ActionPill("↓") { onChange { it.copy(y = (it.y + 0.01f).coerceAtMost(1f)) } }
-                }
-            }
-            "3D Rotate" -> {
-                SliderControl("Vertical", layer.verticalRotation, -80f..80f, "°") { value -> onChange { it.copy(verticalRotation = value) } }
-                SliderControl("Horizontal", layer.horizontalRotation, -80f..80f, "°") { value -> onChange { it.copy(horizontalRotation = value) } }
-                SliderControl("2D Rotation", layer.rotation, -180f..180f, "°") { value -> onChange { it.copy(rotation = value) } }
-            }
-            "3D" -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Enable depth", color = ink, fontSize = 12.sp)
-                    Switch(checked = layer.depthEnabled, onCheckedChange = { enabled -> onChange { it.copy(depthEnabled = enabled) } })
-                }
-                SliderControl("Depth", layer.depth, 0f..60f, " px") { value -> onChange { it.copy(depth = value) } }
-                SliderControl("Darken", layer.darken, 0f..100f, "%", true) { value -> onChange { it.copy(darken = value) } }
-            }
-            "Perspective" -> {
-                Text("Perspective presets", color = ink, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    (0..4).forEach { preset ->
-                        ActionPill(listOf("Reset", "Top", "Bottom", "Left", "Right")[preset], layer.perspective == preset) {
-                            onChange {
-                                it.copy(
-                                    perspective = preset,
-                                    horizontalRotation = when (preset) { 3 -> -28f; 4 -> 28f; else -> 0f },
-                                    verticalRotation = when (preset) { 1 -> -22f; 2 -> 22f; else -> 0f },
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-            "Bend" -> SliderControl("Bend", layer.bend, -100f..100f, "") { value -> onChange { it.copy(bend = value) } }
-            "Shadow" -> {
-                SliderControl("Opacity", layer.shadowOpacity, 0f..1f, "%", true) { value -> onChange { it.copy(shadowOpacity = value) } }
-                SliderControl("Blur", layer.shadowBlur, 0f..80f, " px") { value -> onChange { it.copy(shadowBlur = value) } }
-                Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    ActionPill("←") { onChange { it.copy(shadowX = (it.shadowX - 4f).coerceAtLeast(-100f)) } }
-                    ActionPill("→") { onChange { it.copy(shadowX = (it.shadowX + 4f).coerceAtMost(100f)) } }
-                    ActionPill("↑") { onChange { it.copy(shadowY = (it.shadowY - 4f).coerceAtLeast(-100f)) } }
-                    ActionPill("↓") { onChange { it.copy(shadowY = (it.shadowY + 4f).coerceAtMost(100f)) } }
-                }
-            }
-            "Gradient" -> {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Gradient fill", color = ink, fontSize = 12.sp)
-                    Switch(checked = layer.gradientEnabled, onCheckedChange = { enabled -> onChange { it.copy(gradientEnabled = enabled) } })
-                }
-                SliderControl("Angle", layer.gradientAngle, 0f..360f, "°") { value -> onChange { it.copy(gradientAngle = value) } }
-                Text("Start color", color = ink, fontSize = 11.sp)
-                SwatchRow(layer.gradientStart) { color -> onChange { it.copy(gradientStart = color, gradientEnabled = true) } }
-                Text("End color", color = ink, fontSize = 11.sp)
-                SwatchRow(layer.gradientEnd) { color -> onChange { it.copy(gradientEnd = color, gradientEnabled = true) } }
-            }
-            "Texture" -> {
-                Text("Choose an image to use as the canvas artwork background.", color = ink, fontSize = 12.sp)
-                Button(onClick = onPickImage) { Text("Select image") }
-            }
-            "Opacity" -> SliderControl("Opacity", layer.opacity, 0f..1f, "%", true) { value -> onChange { it.copy(opacity = value) } }
-            "Erase" -> {
-                Text("This first renderer build does not yet include a pixel mask brush. You can remove the selected object here.", color = ink, fontSize = 12.sp, lineHeight = 17.sp)
-                Button(onClick = onDelete) { Text("Remove selected object") }
-            }
+            "Style" -> StylePanel(layer, onChange)
+            "Font" -> FontPanel(layer, fontTab, fontQuery, onFontTab, onFontQuery, onChange, onEditText, onImportFont)
+            "Format" -> FormatPanel(layer, onChange)
+            "Color" -> ColorPanel(layer, onChange)
+            "Stroke" -> StrokePanel(layer, onChange)
+            "Highlight" -> HighlightPanel(layer, onChange)
+            "Background" -> ObjectBackgroundPanel(layer, backgroundTab, onBackgroundTab, onChange)
+            "Spacing" -> SpacingPanel(layer, onChange, onReset)
+            "Position" -> PositionPanel(layer, positionTab, onPositionTab, onChange)
+            "3D Rotate" -> Rotate3DPanel(layer, onChange, onReset)
+            "3D" -> DepthPanel(layer, onChange)
+            "Perspective" -> PerspectivePanel(layer, onChange, onReset)
+            "Bend" -> BendPanel(layer, onChange, onReset)
+            "Shadow" -> ShadowPanel(layer, onChange, onReset)
+            "Gradient" -> GradientPanel(layer, onChange, onReset)
+            "Texture" -> TexturePanel { onPickTexture(layer.id) }
+            "Opacity" -> OpacityPanel(layer, onChange)
+            "Erase" -> onErase()
         }
     }
 }
 
 @Composable
-private fun SliderControl(
-    label: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    unit: String,
-    percent: Boolean = false,
-    onValue: (Float) -> Unit,
+private fun StylePanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    HorizontalButtons {
+        listOf(
+            "Original" to { t: TextLayer -> t.copy(shadowOpacity = 0f, strokeWidth = 0f, gradientEnabled = false, depthEnabled = false) },
+            "Shadow" to { t: TextLayer -> t.copy(shadowOpacity = 0.75f, shadowBlur = 25f) },
+            "Stroke" to { t: TextLayer -> t.copy(strokeWidth = 10f) },
+            "Gradient" to { t: TextLayer -> t.copy(gradientEnabled = true) },
+            "3D" to { t: TextLayer -> t.copy(depthEnabled = true) },
+        ).forEach { (name, edit) -> ActionButton(name, false) { onChange(edit) } }
+    }
+}
+
+@Composable
+private fun FontPanel(
+    layer: TextLayer,
+    tab: String,
+    query: String,
+    onTab: (String) -> Unit,
+    onQuery: (String) -> Unit,
+    onChange: ((TextLayer) -> TextLayer) -> Unit,
+    onEditText: () -> Unit,
+    onImportFont: (String) -> Unit,
 ) {
-    val display = if (percent) "${(value * 100).toInt()}%" else "${value.toInt()}${unit}"
-    Row(Modifier.fillMaxWidth().height(45.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.width(104.dp)) {
-            Text(label, color = ink, fontSize = 11.sp, maxLines = 1)
-            Text(display, color = muted, fontSize = 11.sp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f).clip(RoundedCornerShape(4.dp)).background(Color(0xFF171717)).clickable(onClick = onEditText).padding(horizontal = 10.dp, vertical = 6.dp)) {
+            Text(layer.text.ifBlank { "Text" }, color = ink, fontSize = 12.sp, maxLines = 1)
         }
-        Slider(
-            value = value.coerceIn(range.start, range.endInclusive),
-            onValueChange = onValue,
-            valueRange = range,
-            modifier = Modifier.weight(1f).height(34.dp),
+        TextButton(onClick = onEditText) { Text("EDIT", color = accent, fontSize = 9.sp) }
+    }
+    FormatBlock(layer, onChange)
+    HorizontalButtons {
+        listOf("Standard", "1800+", "My Fonts", "Favorites").forEach { choice -> TabPill(choice, tab == choice) { onTab(choice) } }
+        ActionButton("?", false) { }
+        ActionButton("+", false) { onImportFont(layer.id) }
+        ActionButton("Aa", false) { }
+        ActionButton("⌕", false) { }
+    }
+    var searchVisible by remember { mutableStateOf(false) }
+    if (searchVisible) InlineTextEditor(query, onQuery, {}, { searchVisible = false })
+    HorizontalButtons {
+        val families = listOf("sans-serif", "serif", "monospace", "cursive", "sans-serif-condensed", "sans-serif-black")
+            .filter { query.isBlank() || it.contains(query, ignoreCase = true) }
+        families.forEach { family ->
+            Box(Modifier.width(92.dp).height(42.dp).padding(end = 5.dp).clip(RoundedCornerShape(4.dp))
+                .border(1.dp, Color(0xFF555555), RoundedCornerShape(4.dp))
+                .clickable { onChange { it.copy(fontFamily = family) } }, contentAlignment = Alignment.Center) {
+                Text(family.substringAfterLast('-').replaceFirstChar { it.uppercase() }, color = if (layer.fontFamily == family) accent else ink, fontSize = 12.sp, fontFamily = when (family) {
+                    "serif" -> FontFamily.Serif
+                    "monospace" -> FontFamily.Monospace
+                    "cursive" -> FontFamily.Cursive
+                    else -> FontFamily.SansSerif
+                })
+            }
+        }
+    }
+}
+
+@Composable
+private fun FormatBlock(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            HorizontalButtons {
+                listOf("L" to "left", "C" to "center", "R" to "right").forEach { (label, align) ->
+                    ActionButton(label, layer.alignment == align) { onChange { it.copy(alignment = align) } }
+                }
+            }
+        }
+        Column(Modifier.weight(1.7f)) {
+            InlineStepper("Text Size", layer.fontSize) { value -> onChange { it.copy(fontSize = value) } }
+            InlineStepper("Zoom", layer.zoom) { value -> onChange { it.copy(zoom = value) } }
+            InlineStepper("Width", layer.wrapWidth) { value -> onChange { it.copy(wrapWidth = value) } }
+        }
+    }
+    HorizontalButtons {
+        ToggleKey("B", layer.bold) { onChange { it.copy(bold = !it.bold) } }
+        ToggleKey("I", layer.italic) { onChange { it.copy(italic = !it.italic) } }
+        ToggleKey("U", layer.underline) { onChange { it.copy(underline = !it.underline) } }
+        ToggleKey("S", layer.strike) { onChange { it.copy(strike = !it.strike) } }
+    }
+}
+
+@Composable
+private fun FormatPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    FormatBlock(layer, onChange)
+}
+
+@Composable
+private fun ColorPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    ValueSlider("Opacity", layer.opacity * 100f, 0f..100f, "%") { value -> onChange { it.copy(opacity = value / 100f) } }
+    ColorSwatchRail(layer.color) { colour -> onChange { it.copy(color = colour) } }
+}
+
+@Composable
+private fun StrokePanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    ValueSlider("Stroke width", if (layer.strokeWidth == 0f) 10f else layer.strokeWidth, 0f..40f, "") { value -> onChange { it.copy(strokeWidth = value) } }
+    ColorSwatchRail(layer.strokeColor) { colour -> onChange { it.copy(strokeColor = colour) } }
+}
+
+@Composable
+private fun HighlightPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    ValueSlider("Opacity", if (layer.highlightEnabled) layer.highlightOpacity * 100f else 100f, 0f..100f, "%") { value -> onChange { it.copy(highlightEnabled = value > 0f, highlightOpacity = value / 100f) } }
+    ColorSwatchRail(layer.highlightColor) { colour -> onChange { it.copy(highlightEnabled = true, highlightColor = colour) } }
+}
+
+@Composable
+private fun ObjectBackgroundPanel(layer: TextLayer, tab: String, onTab: (String) -> Unit, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    HorizontalButtons { listOf("Color", "Size", "Opacity").forEach { TabUnderline(it, tab == it) { onTab(it) } } }
+    when (tab) {
+        "Color" -> {
+            ValueSlider("Round Corner", layer.backgroundRadius, 0f..100f, "%") { value -> onChange { it.copy(backgroundRadius = value) } }
+            ColorSwatchRail(layer.backgroundColor.takeIf { it != android.graphics.Color.TRANSPARENT } ?: 0xFF202020.toInt()) { colour ->
+                onChange { it.copy(backgroundColor = colour, backgroundOpacity = 1f) }
+            }
+        }
+        "Size" -> ValueSlider("Padding", layer.backgroundPadding, 0f..100f, "") { value -> onChange { it.copy(backgroundPadding = value) } }
+        "Opacity" -> ValueSlider("Opacity", layer.backgroundOpacity * 100f, 0f..100f, "%") { value -> onChange { it.copy(backgroundOpacity = value / 100f) } }
+    }
+}
+
+@Composable
+private fun SpacingPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit, onReset: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("↶", color = ink, modifier = Modifier.clickable(onClick = onReset).padding(end = 10.dp))
+        Column(Modifier.weight(1f)) {
+            InlineStepper("Letter spacing", layer.letterSpacing) { value -> onChange { it.copy(letterSpacing = value) } }
+            InlineStepper("Line spacing", layer.lineSpacing) { value -> onChange { it.copy(lineSpacing = value) } }
+        }
+    }
+}
+
+@Composable
+private fun PositionPanel(layer: TextLayer, tab: String, onTab: (String) -> Unit, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    HorizontalButtons { listOf("Move", "Zoom", "Rotate", "Layer Order").forEach { TabUnderline(it, tab == it) { onTab(it) } } }
+    when (tab) {
+        "Move" -> {
+            HorizontalButtons {
+                listOf("↤" to 0.08f, "↔" to 0.5f, "↦" to 0.92f).forEach { (label, x) -> ActionButton(label, false) { onChange { it.copy(x = x) } } }
+                listOf("↥" to 0.08f, "↕" to 0.5f, "↧" to 0.92f).forEach { (label, y) -> ActionButton(label, false) { onChange { it.copy(y = y) } } }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                InlineStepper("Step", nudgeStep, "") { nudgeStep = it.coerceIn(1f, 100f) }
+                Column {
+                    Row {
+                        ActionButton("←") { onChange { it.copy(x = (it.x - nudgeStep / 1080f).coerceAtLeast(0f)) } }
+                        ActionButton("→") { onChange { it.copy(x = (it.x + nudgeStep / 1080f).coerceAtMost(1f)) } }
+                    }
+                    Row {
+                        ActionButton("↑") { onChange { it.copy(y = (it.y - nudgeStep / 1080f).coerceAtLeast(0f)) } }
+                        ActionButton("↓") { onChange { it.copy(y = (it.y + nudgeStep / 1080f).coerceAtMost(1f)) } }
+                    }
+                }
+            }
+        }
+        "Zoom" -> ValueSlider("Zoom", layer.zoom, 1f..1000f, "") { value -> onChange { it.copy(zoom = value) } }
+        "Rotate" -> ValueSlider("Rotate", layer.rotation, -180f..180f, "°") { value -> onChange { it.copy(rotation = value) } }
+        else -> Text("Use layer order controls from the layer list.", color = secondary, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun Rotate3DPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit, onReset: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("↶", color = ink, modifier = Modifier.clickable(onClick = onReset).padding(end = 10.dp))
+        Column(Modifier.weight(1f)) {
+            ValueSlider("Vertical", layer.verticalRotation, -80f..80f, "°") { value -> onChange { it.copy(verticalRotation = value) } }
+            ValueSlider("Horizontal", layer.horizontalRotation, -80f..80f, "°") { value -> onChange { it.copy(horizontalRotation = value) } }
+            ValueSlider("2D", layer.rotation, -180f..180f, "°") { value -> onChange { it.copy(rotation = value) } }
+        }
+    }
+}
+
+@Composable
+private fun DepthPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("3D", color = ink, fontSize = 12.sp)
+        Switch(checked = layer.depthEnabled, onCheckedChange = { on -> onChange { it.copy(depthEnabled = on) } })
+    }
+    ValueSlider("Depth", layer.depth, 0f..100f, "") { value -> onChange { it.copy(depth = value) } }
+    ValueSlider("Darken", layer.darken, 0f..100f, "%") { value -> onChange { it.copy(darken = value) } }
+    ColorSwatchRail(layer.depthColor) { color -> onChange { it.copy(depthColor = color) } }
+}
+
+@Composable
+private fun PerspectivePanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit, onReset: () -> Unit) {
+    HorizontalButtons {
+        ActionButton("RESET", false, onReset)
+        (0..3).forEach { preset ->
+            ActionButton(listOf("▱", "⏢", "◩", "◪")[preset], layer.perspective == preset + 1) {
+                onChange { it.copy(perspective = preset + 1, horizontalRotation = if (preset == 2) -28f else if (preset == 3) 28f else 0f, verticalRotation = if (preset == 0) -22f else if (preset == 1) 22f else 0f) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BendPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit, onReset: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ActionButton("RESET", false, onReset)
+        ValueSlider("Bend", layer.bend, -100f..100f, "") { value -> onChange { it.copy(bend = value) } }
+    }
+}
+
+@Composable
+private fun ShadowPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit, onReset: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("↶", color = ink, modifier = Modifier.clickable(onClick = onReset).padding(end = 7.dp))
+        Column(Modifier.weight(1f)) {
+            ValueSlider("Opacity", layer.shadowOpacity * 100f, 0f..100f, "%") { value -> onChange { it.copy(shadowOpacity = value / 100f) } }
+            ValueSlider("Blur", layer.shadowBlur, 0f..100f, "") { value -> onChange { it.copy(shadowBlur = value) } }
+        }
+        Column {
+            Row { ActionButton("↑") { onChange { it.copy(shadowY = it.shadowY - 4f) } }; ActionButton("↓") { onChange { it.copy(shadowY = it.shadowY + 4f) } } }
+            Row { ActionButton("←") { onChange { it.copy(shadowX = it.shadowX - 4f) } }; ActionButton("→") { onChange { it.copy(shadowX = it.shadowX + 4f) } } }
+        }
+    }
+    ColorSwatchRail(layer.shadowColor) { colour -> onChange { it.copy(shadowColor = colour) } }
+}
+
+@Composable
+private fun GradientPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit, onReset: () -> Unit) {
+    HorizontalButtons {
+        gradients.forEach { (a, b) -> GradientTile(a, b) { onChange { it.copy(gradientEnabled = true, gradientStart = a, gradientEnd = b) } } }
+    }
+    ValueSlider("Angle", layer.gradientAngle, 0f..360f, "°") { value -> onChange { it.copy(gradientEnabled = true, gradientAngle = value) } }
+    HorizontalButtons {
+        listOf("↑", "→", "↓", "←").forEachIndexed { index, label ->
+            ActionButton(label, false) { onChange { it.copy(gradientEnabled = true, gradientAngle = index * 90f) } }
+        }
+        ToggleKey("◉", layer.gradientEnabled) { onChange { it.copy(gradientEnabled = !it.gradientEnabled) } }
+        ActionButton("Start") {}
+        ActionButton("End") {}
+    }
+}
+
+@Composable
+private fun TexturePanel(onSelectImage: () -> Unit) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+        ActionButton("SELECT IMAGE", true, onSelectImage)
+    }
+}
+
+@Composable
+private fun OpacityPanel(layer: TextLayer, onChange: ((TextLayer) -> TextLayer) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Checkbox(checked = layer.blendEnabled, onCheckedChange = { enabled -> onChange { it.copy(blendEnabled = enabled) } })
+        Text("Blend", color = ink, fontSize = 11.sp)
+    }
+    ValueSlider("Opacity", layer.opacity * 100f, 0f..100f, "%") { value -> onChange { it.copy(opacity = value / 100f) } }
+}
+
+@Composable
+private fun ErasePanel(
+    brushMode: String,
+    brushSize: Float,
+    brushOpacity: Float,
+    brushHardness: Float,
+    showOriginal: Boolean,
+    onModeChange: (String) -> Unit,
+    onSize: (Float) -> Unit,
+    onOpacity: (Float) -> Unit,
+    onHardness: (Float) -> Unit,
+    onOriginal: () -> Unit,
+) {
+    Column(Modifier.fillMaxWidth().background(panelSurface).padding(horizontal = 10.dp, vertical = 7.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ActionButton(if (showOriginal) "◉" else "◯", showOriginal, onOriginal)
+            Column(Modifier.weight(1f)) {
+                ValueSlider("Size", brushSize, 1f..300f, "") { onSize(it) }
+                ValueSlider("Opacity", brushOpacity, 0f..100f, "") { onOpacity(it) }
+                ValueSlider("Hardness", brushHardness, 0f..100f, "") { onHardness(it) }
+            }
+        }
+        HorizontalButtons {
+            ActionButton("Brush", brushMode == "Brush") { onModeChange("Brush") }
+            ActionButton("Eraser", brushMode == "Eraser") { onModeChange("Eraser") }
+        }
+    }
+}
+
+@Composable
+private fun InlineTextEditor(value: String, onValueChange: (String) -> Unit, onApply: () -> Unit, onCancel: () -> Unit) {
+    Row(Modifier.fillMaxWidth().background(Color(0xFF1E1E1E)).padding(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.weight(1f).background(Color(0xFF2A2A2A), RoundedCornerShape(4.dp)).padding(8.dp),
+            textStyle = androidx.compose.ui.text.TextStyle(color = ink, fontSize = 14.sp),
+            decorationBox = { inner -> if (value.isEmpty()) Text("Type your text", color = secondary, fontSize = 14.sp); inner() },
         )
+        TextButton(onClick = onCancel) { Text("×", color = secondary) }
+        TextButton(onClick = onApply) { Text("✓", color = accent) }
     }
 }
 
 @Composable
-private fun SwatchRow(selected: Int, onPick: (Int) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 5.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+private fun InlineStepper(label: String, value: Float, unit: String = "", onChange: (Float) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(30.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("$label  ${value.toInt()}${unit}", color = ink, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        ActionButton("−") { onChange(value - 1f) }
+        ActionButton("+") { onChange(value + 1f) }
+    }
+}
+
+@Composable
+private fun ValueSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, unit: String, onChange: (Float) -> Unit) {
+    Row(Modifier.fillMaxWidth().height(33.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.width(110.dp)) {
+            Text(label, color = ink, fontSize = 10.sp)
+            Text("$value$unit", color = secondary, fontSize = 9.sp)
+        }
+        Slider(value = value.coerceIn(range.start, range.endInclusive), onValueChange = onChange, valueRange = range, modifier = Modifier.weight(1f))
+        ActionButton("−") { onChange((value - 1f).coerceIn(range.start, range.endInclusive)) }
+        ActionButton("+") { onChange((value + 1f).coerceIn(range.start, range.endInclusive)) }
+    }
+}
+
+@Composable
+private fun ColorSwatchRail(selected: Int, onPick: (Int) -> Unit) {
+    HorizontalButtons {
+        ActionButton("⊘", selected == android.graphics.Color.TRANSPARENT) { onPick(android.graphics.Color.TRANSPARENT) }
+        ActionButton("◉", false) {}
+        ActionButton("◌", false) {}
         swatches.forEach { color ->
-            Box(
-                Modifier.padding(end = 8.dp).size(29.dp).clip(CircleShape).background(Color(color))
-                    .border(if (selected == color) 2.dp else 1.dp, if (selected == color) active else Color(0xFF8A8A8A), CircleShape)
-                    .clickable { onPick(color) },
-            )
+            Box(Modifier.padding(end = 5.dp).size(22.dp).clip(CircleShape).background(Color(color))
+                .border(if (selected == color) 2.dp else 1.dp, if (selected == color) accent else Color(0xFF7A7A7A), CircleShape)
+                .clickable { onPick(color) })
         }
     }
 }
 
 @Composable
-private fun TogglePill(label: String, checked: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.height(34.dp).clip(RoundedCornerShape(6.dp))
-            .background(if (checked) Color(0xFF254A63) else elevated)
-            .border(1.dp, if (checked) active else Color(0xFF555555), RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick).padding(horizontal = 11.dp),
-        contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (checked) active else ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+private fun HorizontalButtons(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
 @Composable
-private fun ActionPill(label: String, primary: Boolean = false, onClick: () -> Unit) {
+private fun SectionTitle(title: String) {
+    Text(title, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+}
+
+@Composable
+private fun ActionButton(label: String, selected: Boolean = false, onClick: () -> Unit) {
     Box(
-        Modifier.height(32.dp).clip(RoundedCornerShape(6.dp))
-            .background(if (primary) Color(0xFF254A63) else elevated)
-            .border(1.dp, if (primary) active else Color(0xFF555555), RoundedCornerShape(6.dp))
-            .clickable(onClick = onClick).padding(horizontal = 10.dp),
+        Modifier.padding(end = 5.dp).height(29.dp).clip(RoundedCornerShape(5.dp))
+            .background(if (selected) Color(0xFF254A63) else Color(0xFF242424))
+            .border(1.dp, if (selected) accent else Color(0xFF555555), RoundedCornerShape(5.dp))
+            .clickable(onClick = onClick).padding(horizontal = 9.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(label, color = if (primary) active else ink, fontSize = 11.sp) }
+    ) {
+        Text(label, color = if (selected) accent else ink, fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun TabPill(label: String, selected: Boolean, onClick: () -> Unit) {
+    ActionButton(label, selected, onClick)
+}
+
+@Composable
+private fun TabUnderline(label: String, selected: Boolean, onClick: () -> Unit) {
+    Column(Modifier.clickable(onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, color = if (selected) accent else ink, fontSize = 10.sp)
+        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.width(34.dp).height(if (selected) 2.dp else 1.dp).background(if (selected) accent else Color.Transparent))
+    }
+}
+
+@Composable
+private fun ToggleKey(label: String, selected: Boolean, onClick: () -> Unit) {
+    ActionButton(label, selected, onClick)
+}
+
+@Composable
+private fun GradientTile(start: Int, end: Int, onClick: () -> Unit) {
+    Box(Modifier.padding(end = 6.dp).size(width = 38.dp, height = 24.dp).clip(RoundedCornerShape(4.dp))
+        .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(Color(start), Color(end))))
+        .clickable(onClick = onClick))
 }
